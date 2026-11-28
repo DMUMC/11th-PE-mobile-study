@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../data/models/rating_dto.dart';
 import '../data/models/rating_request.dart';
 import '../data/models/tmdb_movie_dto.dart';
 import '../data/services/rating_api_service.dart';
@@ -19,23 +20,14 @@ class MovieDetailViewModel extends ChangeNotifier {
   final RatingApiService _ratingService;
   bool _savingRating = false;
 
-  Future<void> createRating({
-    required int memberId,
-    required int score,
-    String? comment,
-  }) async {
+  Future<RatingDto> createRating({required int score, String? comment}) async {
     if (_disposed || _savingRating) {
       throw StateError('평점 등록 요청을 실행할 수 없습니다.');
     }
     _savingRating = true;
     try {
-      await _ratingService.createRating(
-        memberId: memberId,
-        request: CreateRatingRequest(
-          movieId: movieId,
-          score: score,
-          comment: comment,
-        ),
+      return await _ratingService.createRating(
+        CreateRatingRequest(movieId: movieId, score: score, comment: comment),
       );
     } finally {
       _savingRating = false;

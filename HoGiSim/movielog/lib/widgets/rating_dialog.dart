@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/network/api_error.dart';
 import '../data/models/rating_request.dart';
 import '../data/services/rating_api_service.dart';
 import 'movie_rating_input.dart';
@@ -52,11 +53,21 @@ class _RatingDialogState extends State<RatingDialog> {
         Navigator.pop(context, true);
       }
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || isSessionError(error)) return;
+      final message = writeRatingErrorMessage(error);
+      final useSnackBar = const {
+        'RATING403_1',
+        'RATING409_1',
+      }.contains(apiErrorCode(error));
       setState(() {
         _submitting = false;
-        _errorText = writeRatingErrorMessage(error);
+        _errorText = useSnackBar ? null : message;
       });
+      if (useSnackBar) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+      }
     }
   }
 
