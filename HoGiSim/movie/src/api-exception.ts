@@ -1,6 +1,8 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 
 const failures = {
+  COMMON400: [HttpStatus.BAD_REQUEST, '잘못된 요청입니다.'],
+  FAVORITE404_1: [HttpStatus.NOT_FOUND, '즐겨찾기한 영화를 찾을 수 없습니다.'],
   AUTH401_1: [
     HttpStatus.UNAUTHORIZED,
     '이메일 또는 비밀번호가 올바르지 않습니다.',
@@ -22,8 +24,8 @@ const failures = {
 } as const;
 
 export class ApiException extends HttpException {
-  constructor(code: keyof typeof failures) {
-    const [status, message] = failures[code];
-    super({ code, message }, status);
+  constructor(code: keyof typeof failures, message?: string) {
+    const [status, defaultMessage] = failures[code];
+    super({ code, message: message ?? defaultMessage }, status);
   }
 }

@@ -10,6 +10,10 @@ const conflicts = {
     code: 'MEMBER4092',
     message: '이미 사용 중인 닉네임입니다.',
   },
+  uk_favorite_member_movie: {
+    code: 'FAVORITE409_1',
+    message: '이미 이 영화를 즐겨찾기하셨습니다.',
+  },
   uk_rating_member_movie: {
     code: 'RATING409_1',
     message: '이미 이 영화에 평점을 남기셨습니다.',
@@ -43,6 +47,7 @@ export function uniqueConflict(key: string | undefined): ConflictException {
     case 'email':
     case 'nickname':
     case 'uk_rating_member_movie':
+    case 'uk_favorite_member_movie':
       return writeConflict(key);
     default:
       return new ConflictException('이미 존재하는 데이터입니다.');
