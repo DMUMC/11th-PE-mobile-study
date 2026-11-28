@@ -104,7 +104,7 @@ void main() {
     expect(backend.requests, hasLength(6));
     expect(
       backend.requests.every(
-        (request) => request.path.startsWith('/v7/members/'),
+        (request) => request.path.startsWith('/v8/members/'),
       ),
       isTrue,
     );
@@ -121,7 +121,7 @@ void main() {
   test('공개 평점 조회는 v7 직접 배열을 해석하고 토큰을 붙이지 않는다', () async {
     final backend = FixtureAdapter(
       respond: (options) async {
-        expect(options.path, '/v7/members/42/ratings');
+        expect(options.path, '/v8/members/42/ratings');
         expect(options.method, 'GET');
         expect(options.headers.containsKey('Authorization'), isFalse);
         return FixtureAdapter.json([ratingJson(71, 550, null)]);

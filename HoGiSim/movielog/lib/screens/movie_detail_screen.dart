@@ -12,6 +12,8 @@ import '../widgets/tmdb_poster_image.dart';
 import '../theme/app_colors.dart';
 import '../view_models/auth_view_model.dart';
 import '../widgets/rating_dialog.dart';
+import '../widgets/favorite_button.dart';
+import '../view_models/favorite_detail_view_model.dart';
 
 class MovieDetailPage extends StatelessWidget {
   const MovieDetailPage({super.key});
@@ -45,57 +47,52 @@ class MovieDetailScreen extends StatefulWidget {
 }
 
 class _MovieDetailScreenState extends State<MovieDetailScreen> {
-  bool _isFavorite = false;
-
-  void _toggleFavorite() {
-    setState(() => _isFavorite = !_isFavorite);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(_isFavorite ? '즐겨찾기에 추가했습니다.' : '즐겨찾기에서 삭제했습니다.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-  }
-
   Future<void> _openRatingDialog() async {
     final auth = context.read<AuthViewModel>();
     final version = auth.sessionVersion;
     if (!auth.isCurrent(version)) return;
     final model = context.read<MovieDetailViewModel>();
+    final bookmark = context.read<FavoriteDetailViewModel>();
+    final useMovieRecord = bookmark.isFavorite == false;
+    String? closedError;
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => RatingDialog(
         movieTitle: widget.movie.title,
-        onSubmit: (score, comment) async {
+        showAddToFavorite: useMovieRecord,
+        onClosedError: (message) => closedError = message,
+        onSubmit: (score, comment, addToFavorites) async {
           if (!auth.isCurrent(version)) return;
           final rating = await model.createRating(
             score: score,
             comment: comment,
+            useMovieRecord: useMovieRecord,
+            addToFavorites: addToFavorites,
           );
           auth.storeRating(version, rating, movie: widget.movie);
         },
       ),
     );
     if (!mounted ||
-        saved != true ||
+        !auth.isCurrent(version) ||
         ModalRoute.of(context)?.isCurrent != true) {
       return;
     }
+    final message = saved == true ? '평점을 저장했습니다.' : closedError;
+    if (message == null) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('평점을 등록했습니다. 마이페이지의 내가 등록한 평점에서 확인할 수 있습니다.'),
-        ),
-      );
+      ..showSnackBar(SnackBar(content: Text(message)));
+    await bookmark.refresh();
   }
 
   @override
   Widget build(BuildContext context) {
     final movie = widget.movie;
+    final bookmarkBusy = context.select(
+      (FavoriteDetailViewModel model) => model.isBusy,
+    );
     final score = context.select<AuthViewModel, int?>((auth) {
       for (final entry in auth.ratings) {
         if (entry.rating.movieId == movie.id) return entry.rating.score;
@@ -137,12 +134,19 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  movie.title,
-                  style: const TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        movie.title,
+                        style: const TextStyle(
+                          fontSize: 25,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const FavoriteButton(),
+                  ],
                 ),
                 const SizedBox(height: 5),
                 Text(
@@ -193,22 +197,13 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
         child: Row(
           children: [
             Expanded(
-              child: OutlinedButton.icon(
-                key: const Key('favoriteButton'),
-                onPressed: _toggleFavorite,
-                icon: Icon(
-                  _isFavorite ? Icons.bookmark : Icons.bookmark_border,
-                ),
-                label: Text(_isFavorite ? '즐겨찾기됨' : '즐겨찾기'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
               child: FilledButton.icon(
                 key: const Key('openRatingDialog'),
-                onPressed: score == null
-                    ? _openRatingDialog
-                    : () => context.push('/my/ratings'),
+                onPressed: score != null
+                    ? () => context.push('/my/ratings')
+                    : bookmarkBusy
+                    ? null
+                    : _openRatingDialog,
                 icon: const Icon(Icons.rate_review_outlined),
                 label: Text(score == null ? '평점 남기기' : '내 평점 $score점'),
               ),

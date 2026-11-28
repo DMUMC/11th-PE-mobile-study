@@ -24,7 +24,7 @@ class MyRatingsScreen extends StatelessWidget {
       builder: (_) => RatingDialog(
         initialScore: rating.score,
         initialComment: rating.comment,
-        onSubmit: (score, comment) => model.updateRating(
+        onSubmit: (score, comment, _) => model.updateRating(
           ratingId: rating.ratingId,
           score: score,
           comment: comment,

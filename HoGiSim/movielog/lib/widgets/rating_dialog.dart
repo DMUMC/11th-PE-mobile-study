@@ -12,13 +12,18 @@ class RatingDialog extends StatefulWidget {
     this.movieTitle,
     this.initialScore = 0,
     this.initialComment,
+    this.showAddToFavorite = false,
+    this.onClosedError,
     super.key,
   });
 
   final String? movieTitle;
   final int initialScore;
   final String? initialComment;
-  final Future<void> Function(int score, String? comment) onSubmit;
+  final bool showAddToFavorite;
+  final ValueChanged<String>? onClosedError;
+  final Future<void> Function(int score, String? comment, bool addToFavorites)
+  onSubmit;
 
   @override
   State<RatingDialog> createState() => _RatingDialogState();
@@ -30,6 +35,7 @@ class _RatingDialogState extends State<RatingDialog> {
     text: widget.initialComment,
   );
   bool _submitting = false;
+  bool _addToFavorites = false;
   String? _errorText;
 
   @override
@@ -48,13 +54,29 @@ class _RatingDialogState extends State<RatingDialog> {
     final comment = _commentController.text.trim();
 
     try {
-      await widget.onSubmit(_score, comment.isEmpty ? null : comment);
+      await widget.onSubmit(
+        _score,
+        comment.isEmpty ? null : comment,
+        widget.showAddToFavorite && _addToFavorites,
+      );
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         Navigator.pop(context, true);
       }
     } catch (error) {
       if (!mounted || isSessionError(error)) return;
       final message = writeRatingErrorMessage(error);
+      if (widget.onClosedError case final close?) {
+        if (const {
+              'RATING409_1',
+              'FAVORITE409_1',
+              'MEMBER404_1',
+            }.contains(apiErrorCode(error)) &&
+            ModalRoute.of(context)?.isCurrent == true) {
+          close(message);
+          Navigator.pop(context, false);
+          return;
+        }
+      }
       final useSnackBar = const {
         'RATING403_1',
         'RATING409_1',
@@ -108,6 +130,16 @@ class _RatingDialogState extends State<RatingDialog> {
             },
             decoration: const InputDecoration(hintText: '코멘트를 남겨보세요 (선택)'),
           ),
+          if (widget.showAddToFavorite)
+            CheckboxListTile(
+              key: const Key('addToFavoritesCheckbox'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('즐겨찾기에도 추가'),
+              value: _addToFavorites,
+              onChanged: _submitting
+                  ? null
+                  : (value) => setState(() => _addToFavorites = value ?? false),
+            ),
           if (_errorText case final message?)
             Text(
               message,

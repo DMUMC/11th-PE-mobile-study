@@ -1,5 +1,7 @@
 # MovieLog · HoGiSim 5주차
 
+최신 변경과 검증 자료는 [9주차 프런트엔드 미션](docs/week09-mission.md)에서 확인할 수 있습니다.
+
 NestJS 도서 API를 작업한 4주차 백엔드와 별도로, 이번 주차는 Flutter MovieLog에 TMDB 영화 데이터를 연결합니다.
 
 ## 실행

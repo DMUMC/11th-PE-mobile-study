@@ -43,7 +43,7 @@ void main() {
         if (options.method == 'GET') {
           return FixtureAdapter.json({'available': true});
         }
-        expect(options.path, '/v7/members');
+        expect(options.path, '/v8/members');
         return switch (++submits) {
           1 => pending.future,
           2 => FixtureAdapter.json(
@@ -108,20 +108,25 @@ void main() {
     expect(storage.writes, 0);
   });
 
-  testWidgets('v7 등록·수정·삭제 결과로 현재 세션 목록을 갱신한다', (tester) async {
+  testWidgets('v8 등록·수정·삭제 결과로 현재 세션 목록을 갱신한다', (tester) async {
     var posts = 0;
     var patches = 0;
     var deletes = 0;
     final backend = FixtureAdapter(
       respond: (options) async {
         expect(options.headers['Authorization'], 'Bearer test-token');
-        if (options.path == '/v7/members/me') {
+        if (options.path == '/v8/members/me') {
           return FixtureAdapter.json(envelope(200, result: memberJson()));
+        }
+        if (options.path == '/v8/favorites/550') {
+          return FixtureAdapter.json(
+            envelope(200, result: {'isFavorite': true}),
+          );
         }
         expect(options.uri.queryParameters, isEmpty);
         switch (options.method) {
           case 'POST':
-            expect(options.path, '/v7/ratings');
+            expect(options.path, '/v8/ratings');
             expect(options.data, {
               'movieId': 550,
               'score': 4,
@@ -138,7 +143,7 @@ void main() {
               201,
             );
           case 'PATCH':
-            expect(options.path, '/v7/ratings/71');
+            expect(options.path, '/v8/ratings/71');
             expect(options.data, {'score': 4, 'comment': null});
             if (++patches == 1) {
               return FixtureAdapter.json(
@@ -150,7 +155,7 @@ void main() {
               envelope(200, result: ratingJson(71, 550, null, score: 4)),
             );
           case 'DELETE':
-            expect(options.path, '/v7/ratings/71');
+            expect(options.path, '/v8/ratings/71');
             deletes++;
             return FixtureAdapter.json(envelope(200));
           default:
@@ -175,10 +180,13 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, confirm);
     expect(find.widgetWithText(SnackBar, '이미 남긴 평점입니다.'), findsOneWidget);
-    expect(
-      tester.widget<TextField>(_key('ratingCommentField')).controller!.text,
-      ' 좋았어요 ',
+    expect(_key('ratingCommentField'), findsNothing);
+    await _tap(tester, _key('openRatingDialog'));
+    await tester.enterText(_key('ratingCommentField'), ' 좋았어요 ');
+    await tester.tapAt(
+      tester.getTopLeft(stars) + Offset(tester.getSize(stars).width * .7, 20),
     );
+    await tester.pumpAndSettle();
     await _tap(tester, confirm);
     expect(find.text('내 평점 4점'), findsOneWidget);
     await _tap(tester, _key('openRatingDialog'));
@@ -220,7 +228,7 @@ void main() {
     var fail = true;
     final backend = FixtureAdapter(
       respond: (options) async {
-        if (options.path == '/v7/members/me') {
+        if (options.path == '/v8/members/me') {
           return FixtureAdapter.json(envelope(200, result: memberJson()));
         }
         if (options.path.endsWith('/71')) return pending.future;

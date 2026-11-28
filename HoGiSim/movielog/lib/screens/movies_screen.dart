@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -6,17 +8,41 @@ import '../data/models/tmdb_genre_dto.dart';
 import '../theme/app_colors.dart';
 import '../view_models/movie_list_view_model.dart';
 import '../view_models/movie_load_status.dart';
-import '../widgets/movie_card.dart';
+import '../widgets/movie_results_grid.dart';
 import '../widgets/movie_list_states.dart';
 
 class MoviesScreen extends StatefulWidget {
-  const MoviesScreen({super.key});
+  const MoviesScreen({
+    this.autoPaging = const bool.fromEnvironment('MOVIELOG_AUTO_PAGING'),
+    super.key,
+  });
+
+  final bool autoPaging;
   @override
   State<MoviesScreen> createState() => _MoviesScreenState();
 }
 
 class _MoviesScreenState extends State<MoviesScreen> {
   MovieListViewModel? _viewModel;
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_checkForNextPage);
+  }
+
+  void _checkForNextPage() {
+    final vm = _viewModel;
+    if (!widget.autoPaging ||
+        vm == null ||
+        !_scroll.hasClients ||
+        vm.pageError != null) {
+      return;
+    }
+    if (_scroll.position.extentAfter <= 280) unawaited(vm.loadNextPage());
+  }
+
   int _seenFailure = 0;
   bool _dialogOpen = false;
 
@@ -64,11 +90,13 @@ class _MoviesScreenState extends State<MoviesScreen> {
   @override
   void dispose() {
     _viewModel?.removeListener(_onChange);
+    _scroll.removeListener(_checkForNextPage);
+    _scroll.dispose();
     super.dispose();
   }
 
   Future<void> _openFilter(MovieListViewModel vm) async {
-    if (vm.isBusy || vm.genres.isEmpty) return;
+    if (vm.genres.isEmpty) return;
     final result = await showModalBottomSheet<List<int>>(
       context: context,
       isScrollControlled: true,
@@ -93,6 +121,12 @@ class _MoviesScreenState extends State<MoviesScreen> {
         automaticallyImplyLeading: false,
         actions: [
           IconButton(
+            key: const Key('openMovieSearch'),
+            tooltip: '영화 검색',
+            onPressed: () => context.push('/movies/search'),
+            icon: const Icon(Icons.search),
+          ),
+          IconButton(
             key: const Key('refreshMovies'),
             tooltip: '새로고침',
             onPressed: vm.isBusy ? null : vm.refresh,
@@ -101,9 +135,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
           IconButton(
             key: const Key('openGenreFilter'),
             tooltip: '여러 장르 선택',
-            onPressed: vm.isBusy || vm.genres.isEmpty
-                ? null
-                : () => _openFilter(vm),
+            onPressed: vm.genres.isEmpty ? null : () => _openFilter(vm),
             icon: const Icon(Icons.tune),
           ),
           const SizedBox(width: 8),
@@ -171,12 +203,6 @@ class _MoviesScreenState extends State<MoviesScreen> {
                     vm.status == MovieLoadStatus.loading) {
                   return const MovieSkeletonGrid(count: 6);
                 }
-                final columns = constraints.maxWidth >= 900
-                    ? 5
-                    : constraints.maxWidth >= 600
-                    ? 3
-                    : 2;
-                final movies = vm.sortedMovies;
                 Widget content;
                 if (vm.status == MovieLoadStatus.error ||
                     vm.status == MovieLoadStatus.empty) {
@@ -195,26 +221,25 @@ class _MoviesScreenState extends State<MoviesScreen> {
                     ],
                   );
                 } else {
-                  content = GridView.builder(
-                    key: const PageStorageKey('movies-scroll'),
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 28),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columns,
-                      crossAxisSpacing: 14,
-                      mainAxisSpacing: 22,
-                      childAspectRatio: .57,
-                    ),
-                    itemCount: movies.length,
-                    itemBuilder: (context, index) {
-                      final movie = movies[index];
-                      return MovieCard(
-                        movie: movie,
-                        genres: vm.genres,
-                        onTap: () =>
-                            context.push('/movies/${movie.id}', extra: movie),
-                      );
+                  content = NotificationListener<ScrollMetricsNotification>(
+                    onNotification: (_) {
+                      if (widget.autoPaging) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted) _checkForNextPage();
+                        });
+                      }
+                      return false;
                     },
+                    child: MovieResultsGrid(
+                      key: PageStorageKey(
+                        'movies-${vm.selectedGenreIds?.join(",") ?? "all"}',
+                      ),
+                      controller: _scroll,
+                      movies: vm.sortedMovies,
+                      model: vm,
+                      genres: vm.genres,
+                      automatic: widget.autoPaging,
+                    ),
                   );
                 }
                 return RefreshIndicator(
@@ -240,11 +265,8 @@ class _MoviesScreenState extends State<MoviesScreen> {
           selected: genreId == null
               ? vm.selectedGenreIds == null
               : (vm.selectedGenreIds?.contains(genreId) ?? false),
-          onSelected: vm.isBusy
-              ? null
-              : (selected) => vm.selectGenres(
-                  genreId == null || !selected ? null : [genreId],
-                ),
+          onSelected: (selected) =>
+              vm.selectGenres(genreId == null || !selected ? null : [genreId]),
         ),
       );
 }

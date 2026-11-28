@@ -125,7 +125,7 @@ void main() {
     await tester.tap(find.byKey(const Key('refreshMovies')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('confirmRetry')), findsOneWidget);
-    expect(vm.movies, hasLength(30));
+    expect(vm.movies, hasLength(20));
     await tester.tap(find.byKey(const Key('cancelRetry')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('confirmRetry')), findsNothing);

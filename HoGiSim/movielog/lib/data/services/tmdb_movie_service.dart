@@ -44,6 +44,26 @@ class TmdbMovieService {
     return TmdbMoviePageDto.fromJson(response.data!);
   }
 
+  Future<TmdbMoviePageDto> searchMovies(
+    String query, {
+    required int page,
+    CancelToken? cancelToken,
+  }) async {
+    final text = query.trim();
+    if (text.isEmpty) throw ArgumentError.value(query, 'query');
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/search/movie',
+      queryParameters: {
+        'query': text,
+        'language': 'ko-KR',
+        'include_adult': false,
+        'page': page,
+      },
+      cancelToken: cancelToken,
+    );
+    return TmdbMoviePageDto.fromJson(response.data!);
+  }
+
   Future<List<TmdbGenreDto>> fetchGenres({CancelToken? cancelToken}) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/genre/movie/list',
