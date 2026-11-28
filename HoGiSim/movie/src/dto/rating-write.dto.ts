@@ -1,3 +1,5 @@
+import { IntersectionType } from '@nestjs/swagger';
+import { MovieIdDto } from './movie-id.dto.js';
 import {
   IsInt,
   IsOptional,
@@ -19,11 +21,7 @@ export class UpdateRatingDto {
   comment?: string | null;
 }
 
-export class CreateRatingDto extends UpdateRatingDto {
-  @IsInt({ message: 'movieId는 양의 안전 정수여야 합니다.' })
-  @Min(1, { message: 'movieId는 양의 안전 정수여야 합니다.' })
-  @Max(Number.MAX_SAFE_INTEGER, {
-    message: 'movieId는 양의 안전 정수여야 합니다.',
-  })
-  movieId: number;
-}
+export class CreateRatingDto extends IntersectionType(
+  UpdateRatingDto,
+  MovieIdDto,
+) {}

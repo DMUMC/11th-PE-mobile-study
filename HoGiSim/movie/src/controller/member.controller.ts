@@ -7,6 +7,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import { AuthGuard, LoginMember } from '../auth.guard.js';
 import { MemberUpdateRequestDto } from '../dto/member-info.dto.js';
 import { SignupDto } from '../dto/signup.dto.js';
@@ -29,6 +30,7 @@ export class MemberController {
   }
 
   @Get('me')
+  @ApiBearerAuth()
   @UseGuards(AuthGuard)
   async getMyInfo(@LoginMember() memberId: string) {
     return success(
@@ -39,6 +41,7 @@ export class MemberController {
   }
 
   @Patch('me')
+  @ApiBearerAuth()
   @UseGuards(AuthGuard)
   async updateMyInfo(
     @LoginMember() memberId: string,

@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module.js';
+import { setupOpenApi } from './openapi.js';
 import { setupApp } from './setup-app.js';
 import type { CorsMode } from './setup-app.js';
 
@@ -25,6 +26,7 @@ async function bootstrap(): Promise<void> {
     throw new Error('restricted 모드에는 구체적인 허용 출처를 설정하세요.');
   }
   setupApp(app, { corsMode: mode as CorsMode, origins });
+  setupOpenApi(app);
   const port =
     process.argv.find((arg) => arg.startsWith('--port='))?.slice(7) ??
     config.get<string>('PORT', '3001');

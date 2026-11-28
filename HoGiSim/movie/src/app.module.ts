@@ -12,6 +12,12 @@ import { RatingController } from './controller/rating.controller.js';
 import { MemberService } from './service/member.service.js';
 import { RatingService } from './service/rating.service.js';
 
+import { Favorite } from './entity/favorite.entity.js';
+import { FavoriteController } from './controller/favorite.controller.js';
+import { MovieRecordController } from './controller/movie-record.controller.js';
+import { FavoriteService } from './service/favorite.service.js';
+import { MovieRecordService } from './service/movie-record.service.js';
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -52,9 +58,22 @@ import { RatingService } from './service/rating.service.js';
         retryAttempts: 1,
       }),
     }),
-    TypeOrmModule.forFeature([Member, Rating]),
+    TypeOrmModule.forFeature([Member, Rating, Favorite]),
   ],
-  controllers: [AuthController, MemberController, RatingController],
-  providers: [AuthService, AuthGuard, MemberService, RatingService],
+  controllers: [
+    AuthController,
+    MemberController,
+    RatingController,
+    FavoriteController,
+    MovieRecordController,
+  ],
+  providers: [
+    AuthService,
+    AuthGuard,
+    MemberService,
+    RatingService,
+    FavoriteService,
+    MovieRecordService,
+  ],
 })
 export class AppModule {}

@@ -1,0 +1,880 @@
+{
+  "info": {
+    "name": "MovieLog 8주차 즐겨찾기와 트랜잭션",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "로컬에서 순서대로 실행합니다. 임시 회원 A/B를 만들고 로그인 토큰을 실행 중에만 사용합니다. 테스트 회원은 로컬 DB에 생성됩니다."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3001"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "회원 A 가입",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/members",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"w8-{{runCode}}-a@example.com\",\n  \"password\": \"{{runPassword}}\",\n  \"nickname\": \"w8a{{runCode}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const uuid = pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '');",
+              "const runCode = pm.variables.get('runId') || uuid.slice(0, 8);",
+              "if (!/^[a-f0-9]{8}$/.test(runCode)) throw new Error('runId must contain eight hexadecimal characters');",
+              "pm.collectionVariables.set('runCode', runCode);",
+              "pm.collectionVariables.set('runPassword', 'Movie!9a' + uuid);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON201', () => pm.expect(response.code).to.equal('COMMON201'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(true);  });",
+              "if (response.isSuccess) pm.collectionVariables.set('memberA', response.result.memberId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "회원 A 로그인",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"w8-{{runCode}}-a@example.com\",\n  \"password\": \"{{runPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON200', () => pm.expect(response.code).to.equal('COMMON200'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(true);  });",
+              "if (response.isSuccess) pm.collectionVariables.set('tokenA', response.result.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "회원 B 가입",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/members",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"w8-{{runCode}}-b@example.com\",\n  \"password\": \"{{runPassword}}\",\n  \"nickname\": \"w8b{{runCode}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON201', () => pm.expect(response.code).to.equal('COMMON201'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(true);  });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "회원 B 로그인",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"w8-{{runCode}}-b@example.com\",\n  \"password\": \"{{runPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON200', () => pm.expect(response.code).to.equal('COMMON200'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(true);  });",
+              "if (response.isSuccess) pm.collectionVariables.set('tokenB', response.result.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "토큰 누락",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [],
+        "url": "{{baseUrl}}/favorites"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "const response = pm.response.json();",
+              "pm.test('AUTH401_2', () => pm.expect(response.code).to.equal('AUTH401_2'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(false); pm.expect(response.result).to.equal(null); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "빈 목록",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenA}}"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/favorites"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON200', () => pm.expect(response.code).to.equal('COMMON200'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(true);  });",
+              "pm.test('빈 배열', () => pm.expect(response.result).to.eql([]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "즐겨찾기 등록",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenA}}"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/favorites",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"movieId\": 550\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON201', () => pm.expect(response.code).to.equal('COMMON201'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(true);  });",
+              "pm.test('영화 ID', () => pm.expect(response.result.movieId).to.eql(550));",
+              "pm.test('새 ID와 등록 시각', () => { pm.expect(response.result.favoriteId).to.be.a('number'); pm.expect(Date.parse(response.result.createdAt)).to.be.a('number'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "중복 즐겨찾기 등록",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenA}}"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/favorites",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"movieId\": 550\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+              "const response = pm.response.json();",
+              "pm.test('FAVORITE409_1', () => pm.expect(response.code).to.equal('FAVORITE409_1'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(false); pm.expect(response.result).to.equal(null); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "두 번째 등록",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenA}}"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/favorites",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"movieId\": 551\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON201', () => pm.expect(response.code).to.equal('COMMON201'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(true);  });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "목록 최신순 조회",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenA}}"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/favorites"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON200', () => pm.expect(response.code).to.equal('COMMON200'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(true);  });",
+              "pm.test('최신순', () => pm.expect(response.result.map(x => x.movieId)).to.eql([551, 550]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "즐겨찾기 상태 조회",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenA}}"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/favorites/550"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON200', () => pm.expect(response.code).to.equal('COMMON200'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(true);  });",
+              "pm.test('등록 상태', () => pm.expect(response.result.isFavorite).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "회원 B의 상태 조회",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenB}}"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/favorites/550"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON200', () => pm.expect(response.code).to.equal('COMMON200'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(true);  });",
+              "pm.test('회원 B의 미등록 상태', () => pm.expect(response.result.isFavorite).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "회원 B의 해제 시도",
+      "request": {
+        "method": "DELETE",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenB}}"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/favorites/550"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+              "const response = pm.response.json();",
+              "pm.test('FAVORITE404_1', () => pm.expect(response.code).to.equal('FAVORITE404_1'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(false); pm.expect(response.result).to.equal(null); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "회원 A의 즐겨찾기 해제",
+      "request": {
+        "method": "DELETE",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenA}}"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/favorites/550"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON200', () => pm.expect(response.code).to.equal('COMMON200'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(true);  });",
+              "pm.test('해제 결과', () => pm.expect(response.result).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "해제한 영화 상태 조회",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenA}}"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/favorites/550"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON200', () => pm.expect(response.code).to.equal('COMMON200'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(true);  });",
+              "pm.test('미등록 상태', () => pm.expect(response.result.isFavorite).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "해제 중복 요청",
+      "request": {
+        "method": "DELETE",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenA}}"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/favorites/550"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+              "const response = pm.response.json();",
+              "pm.test('FAVORITE404_1', () => pm.expect(response.code).to.equal('FAVORITE404_1'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(false); pm.expect(response.result).to.equal(null); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "평점과 즐겨찾기 함께 저장",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenA}}"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/movie-records",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"movieId\": 552,\n  \"score\": 5,\n  \"comment\": \"다시 보고 싶은 영화\",\n  \"addToFavorites\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON201', () => pm.expect(response.code).to.equal('COMMON201'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(true);  });",
+              "pm.test('평점 영화 ID', () => pm.expect(response.result.rating.movieId).to.eql(552));",
+              "pm.test('즐겨찾기 영화 ID', () => pm.expect(response.result.favorite.movieId).to.eql(552));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "평점만 저장",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenA}}"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/movie-records",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"movieId\": 553,\n  \"score\": 4,\n  \"addToFavorites\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON201', () => pm.expect(response.code).to.equal('COMMON201'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(true);  });",
+              "pm.test('즐겨찾기 생략', () => pm.expect(response.result.favorite).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "평점 중복",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenA}}"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/movie-records",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"movieId\": 553,\n  \"score\": 4,\n  \"addToFavorites\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+              "const response = pm.response.json();",
+              "pm.test('RATING409_1', () => pm.expect(response.code).to.equal('RATING409_1'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(false); pm.expect(response.result).to.equal(null); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "즐겨찾기 중복으로 기록 실패",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenA}}"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/movie-records",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"movieId\": 551,\n  \"score\": 5,\n  \"addToFavorites\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+              "const response = pm.response.json();",
+              "pm.test('FAVORITE409_1', () => pm.expect(response.code).to.equal('FAVORITE409_1'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(false); pm.expect(response.result).to.equal(null); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "addToFavorites 타입 오류",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{tokenA}}"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/movie-records",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"movieId\": 554,\n  \"score\": 5,\n  \"addToFavorites\": \"true\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON400', () => pm.expect(response.code).to.equal('COMMON400'));",
+              "pm.test('공통 응답', () => { pm.expect(response).to.have.all.keys('isSuccess','code','message','result'); pm.expect(response.isSuccess).to.equal(false); pm.expect(response.result).to.equal(null); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "롤백 이후 평점 목록 확인",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [],
+        "url": "{{baseUrl}}/members/{{memberA}}/ratings"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('롤백으로 영화 551의 평점 없음', () => pm.expect(response.map(x => x.movieId)).to.eql([553, 552]));",
+              "pm.collectionVariables.unset('runCode');",
+              "pm.collectionVariables.unset('runPassword');",
+              "pm.collectionVariables.unset('tokenA');",
+              "pm.collectionVariables.unset('tokenB');",
+              "pm.collectionVariables.unset('memberA');"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

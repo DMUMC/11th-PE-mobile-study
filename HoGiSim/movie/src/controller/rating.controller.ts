@@ -11,6 +11,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import { AuthGuard, LoginMember } from '../auth.guard.js';
 import { RatingService } from '../service/rating.service.js';
 import { CreateRatingDto, UpdateRatingDto } from '../dto/rating-write.dto.js';
@@ -24,6 +25,7 @@ export class RatingController {
   constructor(private readonly ratingService: RatingService) {}
 
   @Post('ratings')
+  @ApiBearerAuth()
   @UseGuards(AuthGuard)
   async create(@LoginMember() memberId: string, @Body() dto: CreateRatingDto) {
     const result = await this.ratingService.create(memberId, dto);
@@ -31,6 +33,7 @@ export class RatingController {
   }
 
   @Patch('ratings/:ratingId')
+  @ApiBearerAuth()
   @UseGuards(AuthGuard)
   async update(
     @LoginMember() memberId: string,
@@ -42,6 +45,7 @@ export class RatingController {
   }
 
   @Delete('ratings/:ratingId')
+  @ApiBearerAuth()
   @UseGuards(AuthGuard)
   @HttpCode(HttpStatus.OK)
   async delete(

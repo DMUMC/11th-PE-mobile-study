@@ -9,7 +9,7 @@ import type {
   CreateRatingDto,
   UpdateRatingDto,
 } from '../dto/rating-write.dto.js';
-import { writeConflict } from '../write-errors.js';
+import { requireMember, saveRating } from '../repository/movie-writes.js';
 import { RatingResponseDto } from '../dto/rating-response.dto.js';
 import type { RatingsQueryDto } from '../dto/ratings-query.dto.js';
 
@@ -24,21 +24,8 @@ export class RatingService {
     memberId: string,
     dto: CreateRatingDto,
   ): Promise<RatingResponseDto> {
-    await this.requireMember(memberId);
-    const movieId = String(dto.movieId);
-    const member = { memberId };
-    if (await this.ratings.existsBy({ member, movieId })) {
-      throw writeConflict('uk_rating_member_movie');
-    }
-
-    const rating = await this.ratings.save(
-      this.ratings.create({
-        member,
-        movieId,
-        score: dto.score,
-        comment: dto.comment ?? null,
-      }),
-    );
+    await requireMember(this.members, memberId);
+    const rating = await saveRating(this.ratings, memberId, dto);
     return RatingResponseDto.from(rating);
   }
 
@@ -83,17 +70,11 @@ export class RatingService {
     }
   }
 
-  private async requireMember(memberId: string): Promise<void> {
-    if (!(await this.members.existsBy({ memberId }))) {
-      throw new ApiException('MEMBER404_1');
-    }
-  }
-
   async getRatingsByMember(
     memberId: string,
     query: RatingsQueryDto,
   ): Promise<RatingResponseDto[]> {
-    await this.requireMember(memberId);
+    await requireMember(this.members, memberId);
     const paginated = query.page !== undefined || query.size !== undefined;
     const take = query.size ?? 10;
     const rows = await this.ratings.find({

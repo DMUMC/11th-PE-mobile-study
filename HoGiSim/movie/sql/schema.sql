@@ -18,7 +18,6 @@ CREATE TABLE IF NOT EXISTS rating (
   UNIQUE KEY uk_rating_member_movie (member_id, movie_id),
   CONSTRAINT ck_rating_score CHECK (score BETWEEN 1 AND 5)
 );
--- Favorite은 8주차를 위한 스키마만 준비합니다. Entity/API는 만들지 않습니다.
 CREATE TABLE IF NOT EXISTS favorite (
   favorite_id BIGINT AUTO_INCREMENT PRIMARY KEY,
   member_id BIGINT NOT NULL,
