@@ -4,13 +4,13 @@ import type { ApiResponseSchemaHost } from '@nestjs/swagger';
 
 type Schema = ApiResponseSchemaHost['schema'];
 
-const id: Schema = {
+export const idSchema: Schema = {
   type: 'integer',
   minimum: 1,
   maximum: Number.MAX_SAFE_INTEGER,
 };
 export const movieIdSchema: Schema = {
-  ...id,
+  ...idSchema,
   example: 550,
   description: 'TMDB 영화 ID',
 };
@@ -33,6 +33,80 @@ export const favoriteInput: Schema = {
   additionalProperties: false,
   properties: { movieId: movieIdSchema },
 };
+const email: Schema = {
+  type: 'string',
+  format: 'email',
+  maxLength: 254,
+  example: 'movie@example.com',
+};
+const nickname: Schema = {
+  type: 'string',
+  minLength: 2,
+  maxLength: 12,
+  example: '영화팬',
+};
+const password: Schema = {
+  type: 'string',
+  format: 'password',
+  writeOnly: true,
+  example: 'Example!123',
+};
+
+function input(
+  properties: NonNullable<Schema['properties']>,
+  required: string[],
+): Schema {
+  return { type: 'object', properties, required, additionalProperties: false };
+}
+
+export const signupInput = input(
+  {
+    email,
+    nickname,
+    password: {
+      ...password,
+      minLength: 8,
+      description:
+        '대문자, 소문자, 숫자, 특수문자를 포함합니다. UTF-8 기준 72바이트 이하여야 합니다.',
+    },
+  },
+  ['email', 'nickname', 'password'],
+);
+export const loginInput = input(
+  { email, password: { ...password, minLength: 1 } },
+  ['email', 'password'],
+);
+export const nicknameInput = input({ nickname }, ['nickname']);
+export const signupResult = input(
+  { memberId: { ...idSchema, example: 1 }, email, nickname },
+  ['memberId', 'email', 'nickname'],
+);
+export const memberInfoResult = input({ email, nickname, createdAt: date }, [
+  'email',
+  'nickname',
+  'createdAt',
+]);
+export const loginResult = input(
+  {
+    nickname,
+    accessToken: {
+      type: 'string',
+      description: '로그인 시 발급되는 JWT입니다.',
+      example: '<accessToken>',
+    },
+  },
+  ['nickname', 'accessToken'],
+);
+export const availabilityResult = input(
+  { available: { type: 'boolean', example: true } },
+  ['available'],
+);
+export const ratingInput = input({ movieId: movieIdSchema, score, comment }, [
+  'movieId',
+  'score',
+]);
+export const ratingUpdateInput = input({ score, comment }, ['score']);
+
 export const recordInput: Schema = {
   type: 'object',
   required: ['movieId', 'score', 'addToFavorites'],
@@ -48,7 +122,7 @@ export const favoriteResult: Schema = {
   type: 'object',
   required: ['favoriteId', 'movieId', 'createdAt'],
   properties: {
-    favoriteId: { ...id, example: 7 },
+    favoriteId: { ...idSchema, example: 7 },
     movieId: movieIdSchema,
     createdAt: date,
   },
@@ -58,29 +132,30 @@ export const favoriteStatus: Schema = {
   required: ['isFavorite'],
   properties: { isFavorite: { type: 'boolean', example: false } },
 };
+export const ratingResult: Schema = {
+  type: 'object',
+  required: [
+    'ratingId',
+    'movieId',
+    'score',
+    'comment',
+    'createdAt',
+    'updatedAt',
+  ],
+  properties: {
+    ratingId: { ...idSchema, example: 3 },
+    movieId: movieIdSchema,
+    score,
+    comment,
+    createdAt: date,
+    updatedAt: date,
+  },
+};
 export const recordResult: Schema = {
   type: 'object',
   required: ['rating', 'favorite'],
   properties: {
-    rating: {
-      type: 'object',
-      required: [
-        'ratingId',
-        'movieId',
-        'score',
-        'comment',
-        'createdAt',
-        'updatedAt',
-      ],
-      properties: {
-        ratingId: { ...id, example: 3 },
-        movieId: movieIdSchema,
-        score,
-        comment,
-        createdAt: date,
-        updatedAt: date,
-      },
-    },
+    rating: ratingResult,
     favorite: { ...favoriteResult, nullable: true },
   },
 };
@@ -96,6 +171,38 @@ export function ApiSuccess(status: 200 | 201, message: string, result: Schema) {
     status,
     description: message,
     schema: responseSchema(true, [`COMMON${status}`], message, result),
+  });
+}
+
+export function ApiSessionErrors() {
+  return ApiFailure(
+    401,
+    '로그인 토큰이 없거나 유효하지 않습니다.',
+    'AUTH401_2',
+    'AUTH401_3',
+    'AUTH401_4',
+  );
+}
+
+export function ApiQueryValidationFailure() {
+  return ApiResponse({
+    status: 400,
+    description: '요청 경로 또는 쿼리 검증 오류',
+    schema: {
+      type: 'object',
+      required: ['statusCode', 'message', 'error'],
+      properties: {
+        statusCode: { type: 'integer', example: 400 },
+        message: {
+          oneOf: [
+            { type: 'string' },
+            { type: 'array', items: { type: 'string' } },
+          ],
+          example: ['요청 값을 확인해 주세요.'],
+        },
+        error: { type: 'string', example: 'Bad Request' },
+      },
+    },
   });
 }
 
@@ -133,17 +240,16 @@ export function setupOpenApi(app: INestApplication): void {
   const config = new DocumentBuilder()
     .setTitle('MovieLog API')
     .setDescription(
-      '즐겨찾기와 영화 기록은 Bearer JWT가 필요합니다. 로그인, 회원가입, 공개 조회에는 인증 헤더가 필요하지 않습니다.',
+      '자물쇠가 붙은 API는 Bearer JWT가 필요합니다. 로그인, 회원가입, 회원별 평점과 중복 조회는 공개 API입니다.',
     )
-    .setVersion('8')
+    .setVersion('9')
     .addBearerAuth()
     .build();
-  SwaggerModule.setup(
-    'docs',
-    app,
-    () => SwaggerModule.createDocument(app, config),
-    {
-      swaggerOptions: { deepLinking: true },
-    },
-  );
+  const document = () => SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('swagger-ui', app, document, {
+    swaggerOptions: { deepLinking: true, persistAuthorization: false },
+  });
+  SwaggerModule.setup('docs', app, document, {
+    swaggerOptions: { deepLinking: true, persistAuthorization: false },
+  });
 }

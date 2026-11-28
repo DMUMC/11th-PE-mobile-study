@@ -1,0 +1,14 @@
+[
+  {
+    "method": "POST",
+    "path": "/favorites",
+    "status": 201,
+    "code": "COMMON201"
+  },
+  {
+    "method": "POST",
+    "path": "/favorites",
+    "status": 409,
+    "code": "FAVORITE409_1"
+  }
+]
