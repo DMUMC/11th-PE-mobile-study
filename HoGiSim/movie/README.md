@@ -1,8 +1,29 @@
-# MovieLog · 5주차 백엔드
+# MovieLog 백엔드
 
 도서 API와 별도로 생성한 NestJS 영화 평점 서비스입니다.
 닉네임·이메일 중복 확인과 회원별 평점 조회를 MySQL/TypeORM으로 구현하고,
 브라우저 화면에서 API 3개를 모두 연결했습니다.
+
+## 7주차 JWT 인증
+
+`POST /auth/login`에서 액세스 토큰을 발급합니다. `GET/PATCH /members/me`와
+`POST /ratings`, `PATCH/DELETE /ratings/{ratingId}`에는
+`Authorization: Bearer <accessToken>`을 보냅니다.
+`GET /members/{memberId}/ratings`는 기존 공개 조회 경로입니다.
+
+`.env`의 `JWT_SECRET`에 아래 명령으로 생성한 키를 입력합니다.
+`JWT_ACCESS_EXPIRATION`은 초 단위이며 기본값은 3600입니다.
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+npm ci
+npm run build
+npm run start:prod
+```
+
+로컬 API를 실행한 뒤 Postman에서 [7주차 컬렉션](postman/week07-movie.postman_collection.json)을 가져오거나
+`npm run test:postman:week07`을 실행합니다.
+[인증·인가 명세와 검증 기록](docs/week07-mission.md)
 
 ## 구현 내용
 

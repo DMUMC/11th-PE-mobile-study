@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { AuthGuard, LoginMember } from '../auth.guard.js';
+import { MemberUpdateRequestDto } from '../dto/member-info.dto.js';
 import { SignupDto } from '../dto/signup.dto.js';
 import { success } from '../dto/api-response.js';
 import { MemberService } from '../service/member.service.js';
@@ -16,6 +26,26 @@ export class MemberController {
       '회원가입에 성공했습니다.',
       await this.memberService.signup(dto),
     );
+  }
+
+  @Get('me')
+  @UseGuards(AuthGuard)
+  async getMyInfo(@LoginMember() memberId: string) {
+    return success(
+      200,
+      '회원 정보를 조회했습니다.',
+      await this.memberService.getMyInfo(memberId),
+    );
+  }
+
+  @Patch('me')
+  @UseGuards(AuthGuard)
+  async updateMyInfo(
+    @LoginMember() memberId: string,
+    @Body() dto: MemberUpdateRequestDto,
+  ) {
+    const result = await this.memberService.updateMyInfo(memberId, dto);
+    return success(200, '회원 정보를 수정했습니다.', result);
   }
 
   @Get('nickname/:nickname')

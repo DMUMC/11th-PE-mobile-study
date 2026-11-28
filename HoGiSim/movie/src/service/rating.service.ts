@@ -1,13 +1,10 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { ApiException } from '../api-exception.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Member } from '../entity/member.entity.js';
 import { Rating } from '../entity/rating.entity.js';
-import { toApiId } from '../dto/api-id.js';
+
 import type {
   CreateRatingDto,
   UpdateRatingDto,
@@ -23,7 +20,10 @@ export class RatingService {
     @InjectRepository(Member) private readonly members: Repository<Member>,
   ) {}
 
-  async create(memberId: string, dto: CreateRatingDto): Promise<number> {
+  async create(
+    memberId: string,
+    dto: CreateRatingDto,
+  ): Promise<RatingResponseDto> {
     await this.requireMember(memberId);
     const movieId = String(dto.movieId);
     const member = { memberId };
@@ -39,28 +39,34 @@ export class RatingService {
         comment: dto.comment ?? null,
       }),
     );
-    return toApiId(rating.ratingId);
+    return RatingResponseDto.from(rating);
   }
 
   async update(
     memberId: string,
     ratingId: string,
     dto: UpdateRatingDto,
-  ): Promise<void> {
+  ): Promise<RatingResponseDto> {
     await this.requireRatingOwner(memberId, ratingId);
-    const result = await this.ratings.update(ratingId, {
+    const owner = { ratingId, member: { memberId } };
+    const result = await this.ratings.update(owner, {
       score: dto.score,
       comment: dto.comment ?? null,
     });
-    if (result.affected === 0)
-      throw new NotFoundException('존재하지 않는 평점입니다.');
+    if (result.affected === 0) throw new ApiException('RATING404_1');
+
+    const updated = await this.ratings.findOneBy(owner);
+    if (!updated) throw new ApiException('RATING404_1');
+    return RatingResponseDto.from(updated);
   }
 
   async delete(memberId: string, ratingId: string): Promise<void> {
     await this.requireRatingOwner(memberId, ratingId);
-    const result = await this.ratings.delete(ratingId);
-    if (result.affected === 0)
-      throw new NotFoundException('존재하지 않는 평점입니다.');
+    const result = await this.ratings.delete({
+      ratingId,
+      member: { memberId },
+    });
+    if (result.affected === 0) throw new ApiException('RATING404_1');
   }
 
   private async requireRatingOwner(
@@ -71,30 +77,27 @@ export class RatingService {
       where: { ratingId },
       relations: { member: true },
     });
-    if (!rating) throw new NotFoundException('존재하지 않는 평점입니다.');
+    if (!rating) throw new ApiException('RATING404_1');
     if (rating.member.memberId !== memberId) {
-      throw new ForbiddenException(
-        '본인의 평점만 수정하거나 삭제할 수 있습니다.',
-      );
+      throw new ApiException('RATING403_1');
     }
   }
 
   private async requireMember(memberId: string): Promise<void> {
     if (!(await this.members.existsBy({ memberId }))) {
-      throw new NotFoundException('존재하지 않는 유저입니다.');
+      throw new ApiException('MEMBER404_1');
     }
   }
 
   async getRatingsByMember(
-    memberId: number,
+    memberId: string,
     query: RatingsQueryDto,
   ): Promise<RatingResponseDto[]> {
-    const id = String(memberId);
-    await this.requireMember(id);
+    await this.requireMember(memberId);
     const paginated = query.page !== undefined || query.size !== undefined;
     const take = query.size ?? 10;
     const rows = await this.ratings.find({
-      where: { member: { memberId: id } },
+      where: { member: { memberId } },
       order: { ratingId: 'DESC' },
       ...(paginated ? { skip: (query.page ?? 0) * take, take } : {}),
     });

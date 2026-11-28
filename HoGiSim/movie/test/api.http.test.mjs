@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
 import { Test } from '@nestjs/testing';
+import { JwtModule } from '@nestjs/jwt';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
 import { Member } from '../dist/entity/member.entity.js';
@@ -55,6 +56,9 @@ const ratings = [
 let lastFind;
 async function createApp(corsMode = 'restricted') {
   const module = await Test.createTestingModule({
+    imports: [
+      JwtModule.register({ secret: 'test-only-no-protected-requests' }),
+    ],
     controllers: [MemberController, RatingController],
     providers: [
       MemberService,
@@ -174,7 +178,7 @@ void test('회원 1 평점 최신순, 숫자 ID, DTO 필드만 반환', async ()
 void test('평점이 없는 회원은 빈 배열, 없는 회원은 404', async () => {
   assert.deepEqual((await api.get('/members/3/ratings').expect(200)).body, []);
   const { body } = await api.get('/members/999/ratings').expect(404);
-  assert.match(body.message, /존재하지 않는/);
+  assert.equal(body.code, 'MEMBER404_1');
 });
 void test('회원별 평점을 섞지 않는다', async () => {
   const { body } = await api.get('/members/2/ratings').expect(200);
