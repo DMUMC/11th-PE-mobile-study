@@ -1,10 +1,13 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { hash } from 'bcrypt';
-import { Repository } from 'typeorm';
+import { Not, Repository } from 'typeorm';
+import { ApiException } from '../api-exception.js';
+import { MemberInfoResponseDto } from '../dto/member-info.dto.js';
+import type { MemberUpdateRequestDto } from '../dto/member-info.dto.js';
 import { toApiId } from '../dto/api-id.js';
 import type { SignupDto, SignupResult } from '../dto/signup.dto.js';
-import { writeConflict } from '../write-errors.js';
+import { uniqueViolationKey, writeConflict } from '../write-errors.js';
 import { Member } from '../entity/member.entity.js';
 import { AvailabilityResponseDto } from '../dto/availability-response.dto.js';
 
@@ -40,6 +43,37 @@ export class MemberService {
       email: member.email,
       nickname: member.nickname,
     };
+  }
+
+  async getMyInfo(memberId: string): Promise<MemberInfoResponseDto> {
+    return MemberInfoResponseDto.from(await this.requireMember(memberId));
+  }
+
+  async updateMyInfo(
+    memberId: string,
+    { nickname }: MemberUpdateRequestDto,
+  ): Promise<MemberInfoResponseDto> {
+    const member = await this.requireMember(memberId);
+    if (await this.members.existsBy({ nickname, memberId: Not(memberId) })) {
+      throw new ApiException('MEMBER409_1');
+    }
+    try {
+      const result = await this.members.update(memberId, { nickname });
+      if (result.affected === 0) throw new ApiException('MEMBER404_1');
+    } catch (error) {
+      if (uniqueViolationKey(error) === 'nickname') {
+        throw new ApiException('MEMBER409_1');
+      }
+      throw error;
+    }
+    member.nickname = nickname;
+    return MemberInfoResponseDto.from(member);
+  }
+
+  private async requireMember(memberId: string): Promise<Member> {
+    const member = await this.members.findOneBy({ memberId });
+    if (!member) throw new ApiException('MEMBER404_1');
+    return member;
   }
 
   async checkNickname(nickname: string): Promise<AvailabilityResponseDto> {

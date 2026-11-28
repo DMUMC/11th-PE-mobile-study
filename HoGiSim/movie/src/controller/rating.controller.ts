@@ -4,11 +4,14 @@ import {
   Delete,
   Get,
   HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
+import { AuthGuard, LoginMember } from '../auth.guard.js';
 import { RatingService } from '../service/rating.service.js';
 import { CreateRatingDto, UpdateRatingDto } from '../dto/rating-write.dto.js';
 import { success } from '../dto/api-response.js';
@@ -16,43 +19,44 @@ import { SafeIdPipe } from './safe-member-id.pipe.js';
 import { RatingsQueryDto } from '../dto/ratings-query.dto.js';
 import type { RatingResponseDto } from '../dto/rating-response.dto.js';
 
-@Controller('members')
+@Controller()
 export class RatingController {
   constructor(private readonly ratingService: RatingService) {}
 
-  @Post(':memberId/ratings')
-  async create(
-    @Param('memberId', SafeIdPipe) memberId: string,
-    @Body() dto: CreateRatingDto,
-  ) {
-    const ratingId = await this.ratingService.create(memberId, dto);
-    return success(201, '평점 등록에 성공했습니다.', ratingId);
+  @Post('ratings')
+  @UseGuards(AuthGuard)
+  async create(@LoginMember() memberId: string, @Body() dto: CreateRatingDto) {
+    const result = await this.ratingService.create(memberId, dto);
+    return success(201, '평점을 등록했습니다.', result);
   }
 
-  @Patch(':memberId/ratings/:ratingId')
+  @Patch('ratings/:ratingId')
+  @UseGuards(AuthGuard)
   async update(
-    @Param('memberId', SafeIdPipe) memberId: string,
+    @LoginMember() memberId: string,
     @Param('ratingId', SafeIdPipe) ratingId: string,
     @Body() dto: UpdateRatingDto,
   ) {
-    await this.ratingService.update(memberId, ratingId, dto);
-    return success(200, '평점 수정에 성공했습니다.', null);
+    const result = await this.ratingService.update(memberId, ratingId, dto);
+    return success(200, '평점을 수정했습니다.', result);
   }
 
-  @Delete(':memberId/ratings/:ratingId')
-  @HttpCode(204)
+  @Delete('ratings/:ratingId')
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.OK)
   async delete(
-    @Param('memberId', SafeIdPipe) memberId: string,
+    @LoginMember() memberId: string,
     @Param('ratingId', SafeIdPipe) ratingId: string,
-  ): Promise<void> {
+  ) {
     await this.ratingService.delete(memberId, ratingId);
+    return success(200, '평점을 삭제했습니다.', null);
   }
 
-  @Get(':memberId/ratings')
+  @Get('members/:memberId/ratings')
   getRatings(
     @Param('memberId', SafeIdPipe) memberId: string,
     @Query() query: RatingsQueryDto,
   ): Promise<RatingResponseDto[]> {
-    return this.ratingService.getRatingsByMember(Number(memberId), query);
+    return this.ratingService.getRatingsByMember(memberId, query);
   }
 }

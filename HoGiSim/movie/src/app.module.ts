@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { JwtModule } from '@nestjs/jwt';
+import { AuthGuard } from './auth.guard.js';
+import { AuthController } from './controller/auth.controller.js';
+import { AuthService } from './service/auth.service.js';
 import { Member } from './entity/member.entity.js';
 import { Rating } from './entity/rating.entity.js';
 import { MemberController } from './controller/member.controller.js';
@@ -11,6 +15,26 @@ import { RatingService } from './service/rating.service.js';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    JwtModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const secret = config.getOrThrow<string>('JWT_SECRET');
+        const expiresIn = Number(config.get('JWT_ACCESS_EXPIRATION', 3600));
+        if (Buffer.byteLength(secret.trim(), 'utf8') < 32) {
+          throw new Error('JWT_SECRET must contain at least 32 bytes.');
+        }
+        if (!Number.isSafeInteger(expiresIn) || expiresIn <= 0) {
+          throw new Error(
+            'JWT_ACCESS_EXPIRATION must be a positive integer in seconds.',
+          );
+        }
+        return {
+          secret,
+          signOptions: { algorithm: 'HS256', expiresIn },
+          verifyOptions: { algorithms: ['HS256'] },
+        };
+      },
+    }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -30,7 +54,7 @@ import { RatingService } from './service/rating.service.js';
     }),
     TypeOrmModule.forFeature([Member, Rating]),
   ],
-  controllers: [MemberController, RatingController],
-  providers: [MemberService, RatingService],
+  controllers: [AuthController, MemberController, RatingController],
+  providers: [AuthService, AuthGuard, MemberService, RatingService],
 })
 export class AppModule {}

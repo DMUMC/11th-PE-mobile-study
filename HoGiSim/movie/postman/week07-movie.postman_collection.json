@@ -1,0 +1,547 @@
+{
+  "info": {
+    "name": "MovieLog 7주차 JWT 인증과 평점",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "로컬 실습용. Collection Runner로 순서대로 실행한다. 토큰과 임시 비밀번호를 환경·파일로 내보내지 않는다."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3001"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01A 회원 A 가입",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"w7-{{runCode}}-a@example.com\",\n  \"nickname\": \"A{{runCode}}\",\n  \"password\": \"{{runPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/members"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const configured = pm.variables.get('runId');",
+              "const uuid = pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '');",
+              "const runCode = configured || uuid.slice(0, 8);",
+              "if (!/^[a-f0-9]{8}$/.test(runCode)) throw new Error('runId must be eight hexadecimal characters');",
+              "pm.collectionVariables.set('runCode', runCode);",
+              "pm.collectionVariables.set('runPassword', 'Test!9a' + uuid);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON201', () => pm.expect(response.code).to.eql('COMMON201'));",
+              "pm.test('Common response', () => { pm.expect(response).to.have.all.keys('isSuccess', 'code', 'message', 'result'); pm.expect(response.isSuccess).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "01B 회원 B 가입",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"w7-{{runCode}}-b@example.com\",\n  \"nickname\": \"B{{runCode}}\",\n  \"password\": \"{{runPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/members"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON201', () => pm.expect(response.code).to.eql('COMMON201'));",
+              "pm.test('Common response', () => { pm.expect(response).to.have.all.keys('isSuccess', 'code', 'message', 'result'); pm.expect(response.isSuccess).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02A 회원 A 로그인",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"w7-{{runCode}}-a@example.com\",\n  \"password\": \"{{runPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON200', () => pm.expect(response.code).to.eql('COMMON200'));",
+              "pm.test('Common response', () => { pm.expect(response).to.have.all.keys('isSuccess', 'code', 'message', 'result'); pm.expect(response.isSuccess).to.eql(true); });",
+              "pm.test('Access token issued', () => pm.expect(response.result.accessToken).to.be.a('string').and.not.empty);",
+              "pm.collectionVariables.set('tokenA', response.result.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02B 회원 B 로그인",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"w7-{{runCode}}-b@example.com\",\n  \"password\": \"{{runPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON200', () => pm.expect(response.code).to.eql('COMMON200'));",
+              "pm.test('Common response', () => { pm.expect(response).to.have.all.keys('isSuccess', 'code', 'message', 'result'); pm.expect(response.isSuccess).to.eql(true); });",
+              "pm.test('Access token issued', () => pm.expect(response.result.accessToken).to.be.a('string').and.not.empty);",
+              "pm.collectionVariables.set('tokenB', response.result.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02C 내 정보 조회",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/members/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON200', () => pm.expect(response.code).to.eql('COMMON200'));",
+              "pm.test('Common response', () => { pm.expect(response).to.have.all.keys('isSuccess', 'code', 'message', 'result'); pm.expect(response.isSuccess).to.eql(true); });",
+              "pm.test('Profile DTO', () => pm.expect(response.result).to.have.all.keys('email', 'nickname', 'createdAt'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02D 내 닉네임 수정",
+      "request": {
+        "method": "PATCH",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nickname\": \"U{{runCode}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/members/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON200', () => pm.expect(response.code).to.eql('COMMON200'));",
+              "pm.test('Common response', () => { pm.expect(response).to.have.all.keys('isSuccess', 'code', 'message', 'result'); pm.expect(response.isSuccess).to.eql(true); });",
+              "pm.test('Nickname updated', () => pm.expect(response.result.nickname).to.eql('U' + pm.variables.get('runCode')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 평점 등록",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"movieId\": 550,\n  \"score\": 4,\n  \"comment\": \"첫 관람\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/ratings"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON201', () => pm.expect(response.code).to.eql('COMMON201'));",
+              "pm.test('Common response', () => { pm.expect(response).to.have.all.keys('isSuccess', 'code', 'message', 'result'); pm.expect(response.isSuccess).to.eql(true); });",
+              "pm.test('Rating DTO contains TMDB ID and score', () => { pm.expect(response.result.movieId).to.eql(550); pm.expect(response.result.score).to.eql(4); pm.expect(response.result.ratingId).to.be.a('number'); });",
+              "pm.collectionVariables.set('ratingId', response.result.ratingId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 중복 평점 거절",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"movieId\": 550,\n  \"score\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/ratings"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+              "const response = pm.response.json();",
+              "pm.test('RATING409_1', () => pm.expect(response.code).to.eql('RATING409_1'));",
+              "pm.test('Common response', () => { pm.expect(response).to.have.all.keys('isSuccess', 'code', 'message', 'result'); pm.expect(response.isSuccess).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 본인 평점 수정",
+      "request": {
+        "method": "PATCH",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"score\": 5,\n  \"comment\": null\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/ratings/{{ratingId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON200', () => pm.expect(response.code).to.eql('COMMON200'));",
+              "pm.test('Common response', () => { pm.expect(response).to.have.all.keys('isSuccess', 'code', 'message', 'result'); pm.expect(response.isSuccess).to.eql(true); });",
+              "pm.test('Score and comment updated', () => { pm.expect(response.result.score).to.eql(5); pm.expect(response.result.comment).to.be.null; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 다른 회원의 평점 수정 거절",
+      "request": {
+        "method": "PATCH",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenB}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"score\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/ratings/{{ratingId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+              "const response = pm.response.json();",
+              "pm.test('RATING403_1', () => pm.expect(response.code).to.eql('RATING403_1'));",
+              "pm.test('Common response', () => { pm.expect(response).to.have.all.keys('isSuccess', 'code', 'message', 'result'); pm.expect(response.isSuccess).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 토큰 없이 내 정보 조회 거절",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/members/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "const response = pm.response.json();",
+              "pm.test('AUTH401_2', () => pm.expect(response.code).to.eql('AUTH401_2'));",
+              "pm.test('Common response', () => { pm.expect(response).to.have.all.keys('isSuccess', 'code', 'message', 'result'); pm.expect(response.isSuccess).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 존재하지 않는 평점 삭제 거절",
+      "request": {
+        "method": "DELETE",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/ratings/9007199254740991"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+              "const response = pm.response.json();",
+              "pm.test('RATING404_1', () => pm.expect(response.code).to.eql('RATING404_1'));",
+              "pm.test('Common response', () => { pm.expect(response).to.have.all.keys('isSuccess', 'code', 'message', 'result'); pm.expect(response.isSuccess).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 본인 평점 삭제",
+      "request": {
+        "method": "DELETE",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/ratings/{{ratingId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test('COMMON200', () => pm.expect(response.code).to.eql('COMMON200'));",
+              "pm.test('Common response', () => { pm.expect(response).to.have.all.keys('isSuccess', 'code', 'message', 'result'); pm.expect(response.isSuccess).to.eql(true); });",
+              "pm.test('Delete result is null', () => pm.expect(response.result).to.be.null);",
+              "for (const key of ['runCode', 'runPassword', 'tokenA', 'tokenB', 'ratingId']) pm.collectionVariables.unset(key);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
