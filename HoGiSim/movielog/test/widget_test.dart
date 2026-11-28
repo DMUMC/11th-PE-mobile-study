@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:movielog/main.dart';
 import 'package:movielog/screens/movies_screen.dart';
 import 'package:movielog/view_models/movie_list_view_model.dart';
 import 'package:movielog/widgets/movie_list_states.dart';
@@ -10,24 +9,22 @@ import 'package:movielog/widgets/movie_list_states.dart';
 import 'package:movielog/widgets/tmdb_poster_image.dart';
 
 import 'support/tmdb_fixture.dart';
+import 'support/workbook_fixture.dart';
 
 void main() {
   late GoRouter router;
   Future<void> pumpAt(WidgetTester tester, String location) async {
-    tester.view.physicalSize = const Size(800, 1100);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    router = createAppRouter(initialLocation: location);
-    final f = fixture();
-    await tester.pumpWidget(MovieLogApp(router: router, service: f.service));
-    await tester.pumpAndSettle();
-    addTearDown(router.dispose);
+    router = await pumpApp(
+      tester,
+      location,
+      size: const Size(800, 1100),
+      signedIn: location == '/home',
+    );
   }
 
-  testWidgets('시작하기 버튼으로 회원가입 화면에 이동한다', (tester) async {
-    await pumpAt(tester, '/start');
-    await tester.tap(find.byKey(const Key('startButton')));
+  testWidgets('로그인 화면에서 회원가입 화면에 이동한다', (tester) async {
+    await pumpAt(tester, '/splash');
+    await tester.tap(find.text('회원가입'));
     await tester.pumpAndSettle();
     expect(find.text('회원가입'), findsOneWidget);
     expect(router.state.uri.path, '/signup');
@@ -55,15 +52,15 @@ void main() {
     expect(router.state.uri.path, '/signup');
   });
 
-  testWidgets('로그인 버튼을 누르면 테스트용 홈으로 바로 이동한다', (tester) async {
+  testWidgets('회원가입 화면에서 로그인 화면으로 돌아간다', (tester) async {
     await pumpAt(tester, '/signup');
     await tester.tap(find.byKey(const Key('loginButton')));
     await tester.pumpAndSettle();
-    expect(router.state.uri.path, '/home');
-    expect(find.byKey(const Key('mainNavigationBar')), findsOneWidget);
+    expect(router.state.uri.path, '/login');
+    expect(find.byKey(const Key('loginSubmit')), findsOneWidget);
   });
 
-  testWidgets('영화 카드의 TMDB ID가 상세로 전달되고 회원가입 전에는 등록을 막는다', (tester) async {
+  testWidgets('영화 카드의 TMDB ID가 상세로 전달되고 현재 회원은 평점을 남길 수 있다', (tester) async {
     await pumpAt(tester, '/home');
     await tester.tap(find.byKey(const Key('featuredMovieCard')));
     await tester.pumpAndSettle();
@@ -78,8 +75,7 @@ void main() {
     final button = tester.widget<FilledButton>(
       find.byKey(const Key('openRatingDialog')),
     );
-    expect(button.onPressed, isNull);
-    expect(find.text('평점을 남기려면 학습용 회원가입이 필요합니다.'), findsOneWidget);
+    expect(button.onPressed, isNotNull);
   });
 
   testWidgets('장르 BottomSheet는 Genre API ID를 선택해 OR 조건으로 보낸다', (tester) async {

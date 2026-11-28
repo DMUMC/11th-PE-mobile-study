@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../theme/app_colors.dart';
+import '../view_models/auth_view_model.dart';
+import '../widgets/movielog_button.dart';
 
-class StartScreen extends StatelessWidget {
-  const StartScreen({super.key});
+class SplashScreen extends StatelessWidget {
+  const SplashScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthViewModel>();
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 30),
+          padding: const EdgeInsets.all(32),
           child: Column(
             children: [
               const Spacer(),
@@ -20,39 +23,42 @@ class StartScreen extends StatelessWidget {
                 width: 82,
                 height: 82,
               ),
-              const SizedBox(height: 52),
+              const SizedBox(height: 36),
               const Text(
                 '영화의 순간을\n기록하세요',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 36,
+                  fontSize: 34,
                   height: 1.25,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               const Text(
                 '보고 싶은 영화부터 나만의 평점까지\n한곳에서 관리해요',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.onSurfaceVariant,
                   fontSize: 16,
-                  height: 1.5,
                 ),
               ),
               const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                height: 58,
-                child: FilledButton(
-                  key: const Key('startButton'),
-                  onPressed: () => context.push('/signup'),
-                  child: const Text(
-                    '시작하기',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                  ),
+              if (auth.status == AuthStatus.checkFailed) ...[
+                Text(auth.message!, textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                MovieLogButton(
+                  key: const Key('restoreRetryButton'),
+                  label: '다시 시도',
+                  width: double.infinity,
+                  onPressed: auth.restoreSession,
                 ),
-              ),
+                if (auth.canStartOver)
+                  TextButton(
+                    onPressed: auth.logout,
+                    child: const Text('다시 로그인'),
+                  ),
+              ] else
+                const CircularProgressIndicator(semanticsLabel: '로그인 상태 확인 중'),
             ],
           ),
         ),

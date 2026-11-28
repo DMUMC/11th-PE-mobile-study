@@ -1,72 +1,78 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
+import '../data/models/member_info.dart';
 import '../theme/app_colors.dart';
+import '../view_models/auth_view_model.dart';
+import '../widgets/movielog_button.dart';
 
 class MyScreen extends StatelessWidget {
   const MyScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthViewModel>();
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: const Text(
-          '내 프로필',
-          style: TextStyle(color: AppColors.primary, fontSize: 20),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
-        children: [
-          const _ProfileSummary(),
-          const SizedBox(height: 28),
-          const Row(
-            children: [
-              Expanded(
-                child: _StatCard(value: '342', label: '본 영화'),
-              ),
-              SizedBox(width: 8),
-              Expanded(
-                child: _StatCard(value: '4.2', label: '평점'),
-              ),
-              SizedBox(width: 8),
-              Expanded(
-                child: _StatCard(value: '58', label: '즐겨찾기'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 28),
-          ListTile(
-            title: const Text('내가 등록한 평점'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/my/ratings'),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            '선호하는 장르',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 12),
-          const Wrap(
-            spacing: 8,
-            children: [
-              Chip(label: Text('드라마')),
-              Chip(label: Text('SF')),
-              Chip(label: Text('애니메이션')),
-            ],
+        title: const Text('내 프로필', style: TextStyle(color: AppColors.primary)),
+        actions: [
+          TextButton(
+            key: const Key('logoutButton'),
+            onPressed: auth.logout,
+            child: const Text('로그아웃'),
           ),
         ],
       ),
+      body: switch (auth.memberStatus) {
+        MemberLoadStatus.idle || MemberLoadStatus.loading => const Center(
+          child: CircularProgressIndicator(),
+        ),
+        MemberLoadStatus.error => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  auth.memberError ?? '내 정보를 불러오지 못했습니다.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                MovieLogButton(label: '다시 시도', onPressed: auth.loadMember),
+              ],
+            ),
+          ),
+        ),
+        MemberLoadStatus.success => ListView(
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 28),
+          children: [
+            _ProfileSummary(member: auth.member!),
+            const SizedBox(height: 24),
+            ListTile(
+              leading: const Icon(Icons.star_outline),
+              title: const Text('내가 등록한 평점'),
+              subtitle: const Text('현재 로그인 세션에서 등록한 평점'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/my/ratings'),
+            ),
+          ],
+        ),
+      },
     );
   }
 }
 
 class _ProfileSummary extends StatelessWidget {
-  const _ProfileSummary();
+  const _ProfileSummary({required this.member});
+  final MemberInfo member;
 
   @override
   Widget build(BuildContext context) {
+    final date = member.createdAt.toLocal();
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
     return Column(
       children: [
         const CircleAvatar(
@@ -77,56 +83,17 @@ class _ProfileSummary extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        const Text(
-          '무비러버',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-        ),
+        Text(member.nickname, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 6),
-        const Text(
-          '매주 주말엔 영화관으로 출근하는 프로 관람객.\n좋은 영화를 보고 기록하는 것을 좋아합니다.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, height: 1.5),
-        ),
+        Text('${date.year}.$month.$day 가입'),
+        const SizedBox(height: 4),
+        Text(member.email, textAlign: TextAlign.center),
         const SizedBox(height: 16),
-        OutlinedButton(onPressed: _noop, child: const Text('프로필 수정')),
-      ],
-    );
-  }
-
-  static void _noop() {}
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({required this.value, required this.label});
-
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8F4FF),
-        border: Border.all(color: AppColors.primaryContainer),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        child: Column(
-          children: [
-            Text(label, style: const TextStyle(fontSize: 12)),
-            const SizedBox(height: 7),
-            Text(
-              value,
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+        OutlinedButton(
+          onPressed: () => context.push('/my/profile/edit'),
+          child: const Text('프로필 수정'),
         ),
-      ),
+      ],
     );
   }
 }

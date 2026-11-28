@@ -10,7 +10,7 @@ import '../view_models/movie_load_status.dart';
 import '../widgets/movie_list_states.dart';
 import '../widgets/tmdb_poster_image.dart';
 import '../theme/app_colors.dart';
-import '../view_models/learning_member_session.dart';
+import '../view_models/auth_view_model.dart';
 import '../widgets/rating_dialog.dart';
 
 class MovieDetailPage extends StatelessWidget {
@@ -60,19 +60,23 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
   }
 
   Future<void> _openRatingDialog() async {
-    final memberId = context.read<LearningMemberSession>().memberId;
-    if (memberId == null) return;
+    final auth = context.read<AuthViewModel>();
+    final version = auth.sessionVersion;
+    if (!auth.isCurrent(version)) return;
     final model = context.read<MovieDetailViewModel>();
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => RatingDialog(
         movieTitle: widget.movie.title,
-        onSubmit: (score, comment) => model.createRating(
-          memberId: memberId,
-          score: score,
-          comment: comment,
-        ),
+        onSubmit: (score, comment) async {
+          if (!auth.isCurrent(version)) return;
+          final rating = await model.createRating(
+            score: score,
+            comment: comment,
+          );
+          auth.storeRating(version, rating, movie: widget.movie);
+        },
       ),
     );
     if (!mounted ||
@@ -92,7 +96,12 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final movie = widget.movie;
-    final memberId = context.watch<LearningMemberSession>().memberId;
+    final score = context.select<AuthViewModel, int?>((auth) {
+      for (final entry in auth.ratings) {
+        if (entry.rating.movieId == movie.id) return entry.rating.score;
+      }
+      return null;
+    });
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -181,39 +190,28 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
       bottomNavigationBar: SafeArea(
         top: false,
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Row(
           children: [
-            if (memberId == null)
-              Align(
-                child: TextButton(
-                  onPressed: () => context.push('/signup'),
-                  child: const Text('평점을 남기려면 학습용 회원가입이 필요합니다.'),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('favoriteButton'),
+                onPressed: _toggleFavorite,
+                icon: Icon(
+                  _isFavorite ? Icons.bookmark : Icons.bookmark_border,
                 ),
+                label: Text(_isFavorite ? '즐겨찾기됨' : '즐겨찾기'),
               ),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    key: const Key('favoriteButton'),
-                    onPressed: _toggleFavorite,
-                    icon: Icon(
-                      _isFavorite ? Icons.bookmark : Icons.bookmark_border,
-                    ),
-                    label: Text(_isFavorite ? '즐겨찾기됨' : '즐겨찾기'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton.icon(
-                    key: const Key('openRatingDialog'),
-                    onPressed: memberId == null ? null : _openRatingDialog,
-                    icon: const Icon(Icons.rate_review_outlined),
-                    label: const Text('평점 남기기'),
-                  ),
-                ),
-              ],
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FilledButton.icon(
+                key: const Key('openRatingDialog'),
+                onPressed: score == null
+                    ? _openRatingDialog
+                    : () => context.push('/my/ratings'),
+                icon: const Icon(Icons.rate_review_outlined),
+                label: Text(score == null ? '평점 남기기' : '내 평점 $score점'),
+              ),
             ),
           ],
         ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../core/network/api_error.dart';
 import '../data/models/rating_dto.dart';
 import '../data/models/rating_with_movie.dart';
 import '../data/services/rating_api_service.dart';
@@ -9,28 +9,6 @@ import '../view_models/my_ratings_view_model.dart';
 import '../widgets/movielog_button.dart';
 import '../widgets/rating_dialog.dart';
 import '../widgets/tmdb_poster_image.dart';
-
-class MyRatingsSignUpRequiredScreen extends StatelessWidget {
-  const MyRatingsSignUpRequiredScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(centerTitle: true, title: const Text('내가 등록한 평점')),
-    body: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text('학습용 회원가입이 필요합니다.'),
-          const SizedBox(height: 16),
-          MovieLogButton(
-            label: '회원가입',
-            onPressed: () => context.push('/signup'),
-          ),
-        ],
-      ),
-    ),
-  );
-}
 
 class MyRatingsScreen extends StatelessWidget {
   const MyRatingsScreen({super.key});
@@ -127,8 +105,7 @@ class MyRatingsScreen extends StatelessWidget {
           Scaffold(
             appBar: AppBar(centerTitle: true, title: const Text('내가 등록한 평점')),
             body: SafeArea(child: _buildBody(context, model)),
-            bottomNavigationBar:
-                model.isSelecting && model.status == MyRatingsLoadStatus.success
+            bottomNavigationBar: model.isSelecting && model.ratings.isNotEmpty
                 ? SafeArea(
                     minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                     child: MovieLogButton(
@@ -154,96 +131,79 @@ class MyRatingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildBody(
-    BuildContext context,
-    MyRatingsViewModel model,
-  ) => switch (model.status) {
-    MyRatingsLoadStatus.idle || MyRatingsLoadStatus.loading
-        when !model.isDeletingSelected =>
-      const Center(child: CircularProgressIndicator()),
-    MyRatingsLoadStatus.empty => const Center(child: Text('등록된 평점이 없습니다.')),
-    MyRatingsLoadStatus.error => Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+  Widget _buildBody(BuildContext context, MyRatingsViewModel model) =>
+      model.ratings.isEmpty
+      ? const Center(child: Text('현재 세션에서 등록한 평점이 없습니다.'))
+      : Column(
           children: [
-            Text(model.message ?? '', textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            MovieLogButton(label: '다시 시도', width: 96, onPressed: model.load),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 12, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      model.isSelecting
+                          ? '${model.selectedCount}개 선택'
+                          : '현재 세션의 평점',
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: model.isWriting
+                        ? null
+                        : model.toggleSelectionMode,
+                    child: Text(model.isSelecting ? '취소' : '편집'),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                itemCount: model.ratings.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (_, index) {
+                  final entry = model.ratings[index];
+                  final rating = entry.rating;
+                  final id = rating.ratingId;
+                  return _RatingCard(
+                    key: ValueKey(id),
+                    entry: entry,
+                    actions: model.isSelecting
+                        ? Checkbox(
+                            key: ValueKey('selectRating-$id'),
+                            semanticLabel:
+                                '${entry.movie?.title ?? '영화 #${rating.movieId}'} 평점 선택',
+                            value: model.isSelected(id),
+                            onChanged: model.isWriting
+                                ? null
+                                : (_) => model.toggleSelection(id),
+                          )
+                        : Column(
+                            children: [
+                              IconButton(
+                                key: ValueKey('editRating-$id'),
+                                tooltip: '평점 수정',
+                                onPressed: model.isWriting
+                                    ? null
+                                    : () => _edit(context, model, rating),
+                                icon: const Icon(Icons.edit_outlined),
+                              ),
+                              IconButton(
+                                key: ValueKey('deleteRating-$id'),
+                                tooltip: '평점 삭제',
+                                onPressed: model.isWriting
+                                    ? null
+                                    : () => _delete(context, model, id),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ],
+                          ),
+                  );
+                },
+              ),
+            ),
           ],
-        ),
-      ),
-    ),
-    _ => Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 12, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  model.isSelecting
-                      ? '${model.selectedCount}개 선택'
-                      : '학습용 회원 ${model.memberId}의 평점',
-                ),
-              ),
-              TextButton(
-                onPressed: model.isWriting ? null : model.toggleSelectionMode,
-                child: Text(model.isSelecting ? '취소' : '편집'),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            itemCount: model.ratings.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (_, index) {
-              final entry = model.ratings[index];
-              final rating = entry.rating;
-              final id = rating.ratingId;
-              return _RatingCard(
-                key: ValueKey(id),
-                entry: entry,
-                actions: model.isSelecting
-                    ? Checkbox(
-                        key: ValueKey('selectRating-$id'),
-                        semanticLabel:
-                            '${entry.movie?.title ?? '영화 #${rating.movieId}'} 평점 선택',
-                        value: model.isSelected(id),
-                        onChanged: model.isWriting
-                            ? null
-                            : (_) => model.toggleSelection(id),
-                      )
-                    : Column(
-                        children: [
-                          IconButton(
-                            key: ValueKey('editRating-$id'),
-                            tooltip: '평점 수정',
-                            onPressed: model.isWriting
-                                ? null
-                                : () => _edit(context, model, rating),
-                            icon: const Icon(Icons.edit_outlined),
-                          ),
-                          IconButton(
-                            key: ValueKey('deleteRating-$id'),
-                            tooltip: '평점 삭제',
-                            onPressed: model.isWriting
-                                ? null
-                                : () => _delete(context, model, id),
-                            icon: const Icon(Icons.delete_outline),
-                          ),
-                        ],
-                      ),
-              );
-            },
-          ),
-        ),
-      ],
-    ),
-  };
+        );
 }
 
 class _RatingCard extends StatelessWidget {
@@ -317,11 +277,18 @@ class _DeleteRatingDialogState extends State<_DeleteRatingDialog> {
         Navigator.pop(context, true);
       }
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || isSessionError(error)) return;
+      final message = writeRatingErrorMessage(error);
+      final forbidden = apiErrorCode(error) == 'RATING403_1';
       setState(() {
         _deleting = false;
-        _errorText = writeRatingErrorMessage(error);
+        _errorText = forbidden ? null : message;
       });
+      if (forbidden) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+      }
     }
   }
 

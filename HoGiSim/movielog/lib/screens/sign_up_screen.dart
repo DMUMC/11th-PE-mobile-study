@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../data/models/create_member_request.dart';
 import '../theme/app_colors.dart';
-import '../view_models/learning_member_session.dart';
 import '../widgets/movie_log_text_form_field.dart';
 import '../widgets/movielog_button.dart';
 import '../view_models/sign_up_view_model.dart';
@@ -116,9 +115,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
     final id = model.createdMemberId;
     if (model.submitStatus == SubmitStatus.success && id != null) {
-      context.read<LearningMemberSession>().setMemberId(id);
       _passwordController.clear();
-      context.go('/movies');
+      context.go('/login');
       messenger.showSnackBar(
         SnackBar(content: Text('회원가입을 완료했습니다. 회원 ID $id')),
       );
@@ -264,7 +262,7 @@ class _MobileAppBar extends StatelessWidget {
                       if (context.canPop()) {
                         context.pop();
                       } else {
-                        context.go('/start');
+                        context.go('/login');
                       }
                     },
               icon: const Icon(Icons.arrow_back, size: 30),
@@ -496,7 +494,7 @@ class _LoginPrompt extends StatelessWidget {
         const Text('이미 계정이 있나요? ', style: TextStyle(fontSize: 15)),
         TextButton(
           key: const Key('loginButton'),
-          onPressed: isSubmitting ? null : () => context.go('/home'),
+          onPressed: isSubmitting ? null : () => context.go('/login'),
           style: TextButton.styleFrom(
             foregroundColor: AppColors.primary,
             padding: const EdgeInsets.symmetric(horizontal: 2),
