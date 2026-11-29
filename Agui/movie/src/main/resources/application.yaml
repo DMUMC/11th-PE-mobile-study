@@ -15,5 +15,4 @@ jwt:
   access-expiration: ${JWT_ACCESS_EXPIRATION}
 
 springdoc:
-  paths-to-match: /auth/login, /favorites, /favorites/**, /movie-records
   override-with-generic-response: false
