@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import '../view_models/auth_view_model.dart';
 
 /// 홈·영화·마이 탭을 감싸는 화면.
-/// 어느 탭으로 진입하든 내 정보(GET /v7/members/me)를 한 번 불러와
+/// 어느 탭으로 진입하든 내 정보(GET /v8/members/me)를 한 번 불러와
 /// AuthViewModel.member에 보관한다. 탭을 바꿔도 이 State는 유지된다.
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key, required this.navigationShell});

@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 
-/// v7 공통 오류 응답 { isSuccess, code, message, result }에서 code를 꺼낸다.
+/// v8 공통 오류 응답 { isSuccess, code, message, result }에서 code를 꺼낸다.
 String? apiErrorCode(DioException error) {
   final data = error.response?.data;
   if (data is! Map<String, dynamic>) return null;
@@ -8,7 +8,7 @@ String? apiErrorCode(DioException error) {
   return code is String ? code : null;
 }
 
-/// v7 공통 오류 응답에서 사용자에게 보여줄 message를 꺼낸다.
+/// v8 공통 오류 응답에서 사용자에게 보여줄 message를 꺼낸다.
 String? apiErrorMessage(DioException error) {
   final data = error.response?.data;
   if (data is! Map<String, dynamic>) return null;

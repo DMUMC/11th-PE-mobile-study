@@ -80,7 +80,7 @@ class _Body extends StatelessWidget {
   }
 }
 
-/// v7에는 토큰 기반 "내 평점 목록 GET"이 없어 현재 세션에서 등록한 평점만 보여준다.
+/// v8에는 토큰 기반 "내 평점 목록 GET"이 없어 현재 세션에서 등록한 평점만 보여준다.
 class _SessionNotice extends StatelessWidget {
   const _SessionNotice();
 
@@ -336,7 +336,7 @@ Future<void> _onEditPressed(BuildContext context, RatingDto rating) async {
       title: '평점을 수정할까요?',
       initialScore: rating.score,
       initialComment: rating.comment, // null이면 빈 칸으로 시작
-      onSubmit: (score, comment) => viewModel.updateRating(
+      onSubmit: (score, comment, _) => viewModel.updateRating(
         ratingId: rating.ratingId,
         score: score,
         comment: comment,

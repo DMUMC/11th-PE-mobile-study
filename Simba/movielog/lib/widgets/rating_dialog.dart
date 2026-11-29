@@ -11,6 +11,9 @@ import 'movielog_button.dart';
 /// - 취소하면 onSubmit을 호출하지 않고 false를 반환한다.
 /// - 실패하면 닫히지 않고 입력을 유지한 채 오류 문구를 보여준다.
 ///
+/// - onSubmit이 [RatingDialogClose]를 던지면 Dialog를 닫고 false를 반환한다.
+///   (예: 409처럼 같은 화면에서 다시 시도해도 해결되지 않는 오류 → 호출부가 Snackbar로 안내)
+///
 /// 저장 중 이탈을 완전히 막으려면 호출하는 쪽에서 `barrierDismissible: false`도 함께 쓴다.
 class RatingDialog extends StatefulWidget {
   const RatingDialog({
@@ -18,13 +21,20 @@ class RatingDialog extends StatefulWidget {
     this.title = '평점을 남겨주세요',
     this.initialScore = 0,
     this.initialComment,
+    this.showAddToFavorite = false,
     required this.onSubmit,
   });
 
   final String title;
   final int initialScore;
   final String? initialComment;
-  final Future<void> Function(int score, String? comment) onSubmit;
+
+  /// (9주차 Challenge) "즐겨찾기에도 추가" 체크박스. 평점 수정에서는 숨긴다.
+  final bool showAddToFavorite;
+
+  /// 체크박스가 보이지 않으면 addToFavorites는 항상 false다.
+  final Future<void> Function(int score, String? comment, bool addToFavorites)
+  onSubmit;
 
   @override
   State<RatingDialog> createState() => _RatingDialogState();
@@ -39,6 +49,7 @@ class _RatingDialogState extends State<RatingDialog> {
     text: widget.initialComment ?? '',
   );
   bool _isSubmitting = false;
+  bool _addToFavorites = false;
   String? _errorText;
 
   @override
@@ -74,6 +85,17 @@ class _RatingDialogState extends State<RatingDialog> {
                   border: OutlineInputBorder(),
                 ),
               ),
+              if (widget.showAddToFavorite)
+                CheckboxListTile(
+                  value: _addToFavorites,
+                  onChanged: _isSubmitting
+                      ? null
+                      : (value) =>
+                            setState(() => _addToFavorites = value ?? false),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('즐겨찾기에도 추가'),
+                ),
               if (_errorText != null) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -117,9 +139,16 @@ class _RatingDialogState extends State<RatingDialog> {
     });
     try {
       // 빈 코멘트는 null로 바꿔 보낸다.
-      await widget.onSubmit(_score, trimmed.isEmpty ? null : trimmed);
+      await widget.onSubmit(
+        _score,
+        trimmed.isEmpty ? null : trimmed,
+        widget.showAddToFavorite && _addToFavorites,
+      );
       if (!mounted) return;
       Navigator.pop(context, true);
+    } on RatingDialogClose {
+      if (!mounted) return;
+      Navigator.pop(context, false);
     } catch (error) {
       if (!mounted) return;
       // 실패해도 별점·코멘트 입력은 그대로 두고 다시 시도할 수 있게 한다.
@@ -137,6 +166,11 @@ String describeSubmitError(Object error) {
   if (error is DioException) return writeErrorMessage(error);
   if (error is SubmitFailure) return error.message;
   return '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+}
+
+/// onSubmit이 던지면 Dialog를 닫는다. 안내 문구는 호출부가 Snackbar로 보여준다.
+class RatingDialogClose implements Exception {
+  const RatingDialogClose();
 }
 
 /// ViewModel이 실패 이유를 문구로 들고 있을 때 Dialog에 전달하는 예외

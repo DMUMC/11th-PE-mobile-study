@@ -208,31 +208,36 @@ void main() {
     test('보호 host/path에만 Bearer를 붙인다', () {
       expect(
         AuthInterceptor.isProtected(
-          Uri.parse('https://workbook.devnoco.com/v7/members/me'),
+          Uri.parse('https://workbook.devnoco.com/v8/members/me'),
+          'GET',
         ),
         isTrue,
       );
       expect(
         AuthInterceptor.isProtected(
-          Uri.parse('https://workbook.devnoco.com/v7/ratings/3'),
+          Uri.parse('https://workbook.devnoco.com/v8/ratings/3'),
+          'GET',
         ),
         isTrue,
       );
       expect(
         AuthInterceptor.isProtected(
-          Uri.parse('https://workbook.devnoco.com/v7/members/1/ratings'),
+          Uri.parse('https://workbook.devnoco.com/v8/members/1/ratings'),
+          'GET',
         ),
         isFalse,
       );
       expect(
         AuthInterceptor.isProtected(
-          Uri.parse('https://workbook.devnoco.com/v7/auth/login'),
+          Uri.parse('https://workbook.devnoco.com/v8/auth/login'),
+          'GET',
         ),
         isFalse,
       );
       expect(
         AuthInterceptor.isProtected(
-          Uri.parse('https://api.themoviedb.org/v7/ratings'),
+          Uri.parse('https://api.themoviedb.org/v8/ratings'),
+          'GET',
         ),
         isFalse,
       );
@@ -243,14 +248,14 @@ void main() {
       final interceptor = AuthInterceptor(storage);
       final protected = await run(
         interceptor,
-        RequestOptions(path: 'https://workbook.devnoco.com/v7/members/me'),
+        RequestOptions(path: 'https://workbook.devnoco.com/v8/members/me'),
       );
       expect(protected.headers['Authorization'], 'Bearer jwt-abc');
 
       final public = await run(
         interceptor,
         RequestOptions(
-          path: 'https://workbook.devnoco.com/v7/auth/login',
+          path: 'https://workbook.devnoco.com/v8/auth/login',
           headers: {'Authorization': 'Bearer stale'},
         ),
       );

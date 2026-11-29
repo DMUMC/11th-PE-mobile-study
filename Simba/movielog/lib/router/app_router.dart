@@ -3,16 +3,20 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../data/models/tmdb_movie_dto.dart';
+import '../core/session/session_guard.dart';
+import '../data/services/favorite_api_service.dart';
 import '../data/services/member_api_service.dart';
 import '../data/services/rating_api_service.dart';
 import '../data/services/sign_up_service.dart';
 import '../data/services/tmdb_movie_service.dart';
 import '../screens/edit_profile_screen.dart';
+import '../screens/favorites_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/login_screen.dart';
 import '../screens/main_screen.dart';
 import '../screens/movie_detail_loader.dart';
 import '../screens/movie_list_screen.dart';
+import '../screens/movie_search_screen.dart';
 import '../screens/my_page_screen.dart';
 import '../screens/my_ratings_screen.dart';
 import '../screens/sign_up_screen.dart';
@@ -22,8 +26,9 @@ import '../theme/app_text_styles.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/edit_profile_view_model.dart';
 import '../view_models/movie_home_view_model.dart';
-import '../view_models/movie_list_view_model.dart';
+import '../view_models/favorites_view_model.dart';
 import '../view_models/my_ratings_view_model.dart';
+import '../view_models/paged_movies_view_model.dart';
 import '../view_models/session_ratings_store.dart';
 import '../view_models/sign_up_view_model.dart';
 import '../widgets/movielog_button.dart';
@@ -83,6 +88,8 @@ class AppRouter {
             return LoginScreen(initialEmail: extra is String ? extra : null);
           },
         ),
+        // 검색·내 즐겨찾기(root Navigator 화면)에서 여는 영화 상세. 하단 탭 없이 root에 쌓인다.
+        GoRoute(path: '/movie/:movieId', builder: _buildMovieDetail),
         GoRoute(
           path: '/register',
           builder: (context, state) => ChangeNotifierProvider<SignUpViewModel>(
@@ -123,13 +130,32 @@ class AppRouter {
                 GoRoute(
                   path: '/movies',
                   builder: (context, state) =>
-                      ChangeNotifierProvider<MovieListViewModel>(
-                        create: (context) =>
-                            MovieListViewModel(context.read<TmdbMovieService>())
-                              ..loadInitial(),
+                      ChangeNotifierProvider<PagedMoviesViewModel>(
+                        // 9주차: 30개 수집 대신 첫 page + 더 보기
+                        create: (context) => PagedMoviesViewModel(
+                          tmdbApi: context.read<TmdbMovieService>(),
+                        )..loadInitial(),
                         child: const MovieListScreen(),
                       ),
                   routes: [
+                    // 정적인 search를 동적인 :movieId보다 먼저 등록한다.
+                    GoRoute(
+                      path: 'search',
+                      parentNavigatorKey: rootNavigatorKey,
+                      builder: (context, state) =>
+                          ChangeNotifierProvider<PagedMoviesViewModel>(
+                            // 영화 목록과 별도 인스턴스
+                            create: (context) => PagedMoviesViewModel(
+                              tmdbApi: context.read<TmdbMovieService>(),
+                            ),
+                            child: MovieSearchScreen(
+                              onOpenMovie: (movie) => context.push<void>(
+                                '/movie/${movie.id}',
+                                extra: movie,
+                              ),
+                            ),
+                          ),
+                    ),
                     GoRoute(path: ':movieId', builder: _buildMovieDetail),
                   ],
                 ),
@@ -156,6 +182,38 @@ class AppRouter {
                             ),
                             child: const MyRatingsScreen(),
                           ),
+                    ),
+                    GoRoute(
+                      path: 'favorites', // 최종 경로: /my/favorites
+                      parentNavigatorKey: rootNavigatorKey,
+                      builder: (context, state) {
+                        final auth = context.watch<AuthViewModel>();
+                        final member = auth.member;
+                        final guard = context.read<SessionGuard>();
+                        if (member == null || guard.accountId != member.email) {
+                          return _MemberLoadingScreen(
+                            auth: auth,
+                            title: '내 즐겨찾기',
+                          );
+                        }
+                        return ChangeNotifierProvider<FavoritesViewModel>(
+                          // 계정·세션이 바뀌면 이전 사용자의 ViewModel을 버리고 새로 만든다.
+                          key: ValueKey('${member.email}:${guard.generation}'),
+                          create: (context) => FavoritesViewModel(
+                            favoriteApi: context.read<FavoriteApiService>(),
+                            tmdbApi: context.read<TmdbMovieService>(),
+                            sessionGuard: guard,
+                            accountId: member.email,
+                            auth: auth,
+                          ),
+                          child: FavoritesScreen(
+                            onOpenMovie: (movie) => context.push<void>(
+                              '/movie/${movie.id}',
+                              extra: movie,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     GoRoute(
                       path: 'profile/edit', // 최종 경로: /my/profile/edit
@@ -204,16 +262,17 @@ class AppRouter {
 
 /// 프로필 수정에 들어왔는데 내 정보가 아직 없을 때
 class _MemberLoadingScreen extends StatelessWidget {
-  const _MemberLoadingScreen({required this.auth});
+  const _MemberLoadingScreen({required this.auth, this.title = '프로필 수정'});
 
   final AuthViewModel auth;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        title: const Text('프로필 수정', style: AppTextStyles.appBarTitle),
+        title: Text(title, style: AppTextStyles.appBarTitle),
       ),
       body: Center(
         child: auth.memberStatus == MemberLoadStatus.error

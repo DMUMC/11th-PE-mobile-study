@@ -162,7 +162,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final memberId = viewModel.createdMemberId;
     final messenger = ScaffoldMessenger.of(context);
     if (viewModel.submitStatus == SubmitStatus.success && memberId != null) {
-      // v7: 회원가입은 로그인이 아니다. 가입한 이메일로 로그인 화면에서 토큰을 받는다.
+      // v8: 회원가입은 로그인이 아니다. 가입한 이메일로 로그인 화면에서 토큰을 받는다.
       messenger.showSnackBar(
         const SnackBar(content: Text('회원가입이 완료되었습니다! 로그인해 주세요.')),
       );
