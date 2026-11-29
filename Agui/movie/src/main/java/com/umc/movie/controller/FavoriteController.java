@@ -92,6 +92,7 @@ public class FavoriteController {
                 .body(ApiResponse.created("즐겨찾기를 등록했습니다.", response));
     }
 
+    @Operation(summary = "내 즐겨찾기 목록 조회", description = "토큰의 주인인 회원의 즐겨찾기를 최신순으로 조회합니다. 등록된 즐겨찾기가 없으면 빈 배열을 반환합니다.")
     @GetMapping("/favorites")
     public ResponseEntity<ApiResponse<List<FavoriteResponse>>> getMyFavorites(
             @Parameter(hidden = true) @RequestAttribute(AuthInterceptor.MEMBER_ID) Long memberId
@@ -100,19 +101,21 @@ public class FavoriteController {
         return ResponseEntity.ok(ApiResponse.ok("내 즐겨찾기 목록을 조회했습니다.", response));
     }
 
+    @Operation(summary = "즐겨찾기 여부 조회", description = "토큰의 주인인 회원이 해당 영화를 즐겨찾기했는지 조회합니다. 미등록 영화도 200과 isFavorite: false를 반환합니다.")
     @GetMapping("/favorites/{movieId}")
     public ResponseEntity<ApiResponse<FavoriteStatusResponse>> getStatus(
             @Parameter(hidden = true) @RequestAttribute(AuthInterceptor.MEMBER_ID) Long memberId,
-            @PathVariable Long movieId
+            @Parameter(description = "즐겨찾기 여부를 조회할 TMDB 영화 ID", example = "550") @PathVariable Long movieId
     ) {
         FavoriteStatusResponse response = favoriteService.getStatus(memberId, movieId);
         return ResponseEntity.ok(ApiResponse.ok("즐겨찾기 여부를 조회했습니다.", response));
     }
 
+    @Operation(summary = "즐겨찾기 해제", description = "토큰의 주인인 회원의 즐겨찾기를 해제합니다. 성공 시 200과 result: null을 반환합니다.")
     @DeleteMapping("/favorites/{movieId}")
     public ResponseEntity<ApiResponse<Void>> delete(
             @Parameter(hidden = true) @RequestAttribute(AuthInterceptor.MEMBER_ID) Long memberId,
-            @PathVariable Long movieId
+            @Parameter(description = "즐겨찾기를 해제할 TMDB 영화 ID", example = "550") @PathVariable Long movieId
     ) {
         favoriteService.delete(memberId, movieId);
         return ResponseEntity.ok(ApiResponse.ok("즐겨찾기를 해제했습니다.", null));

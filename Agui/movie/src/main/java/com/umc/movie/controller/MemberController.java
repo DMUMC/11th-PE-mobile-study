@@ -1,5 +1,6 @@
 package com.umc.movie.controller;
 
+import com.umc.movie.config.OpenApiConfig;
 import com.umc.movie.dto.ApiResponse;
 import com.umc.movie.dto.EmailCheckResponse;
 import com.umc.movie.dto.MemberInfoResponse;
@@ -10,6 +11,8 @@ import com.umc.movie.dto.SignUpRequest;
 import com.umc.movie.annotation.LoginMember;
 import com.umc.movie.service.MemberService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,18 +33,22 @@ public class MemberController {
 
     private final MemberService memberService;
 
+    @Operation(summary = "내 정보 수정", description = "토큰의 주인인 회원의 닉네임을 수정합니다. 다른 회원이 사용 중인 닉네임은 사용할 수 없습니다.")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     @PatchMapping("/me")
     public ResponseEntity<ApiResponse<MemberInfoResponse>> updateMyInfo(
-            @LoginMember Long memberId,
+            @Parameter(hidden = true) @LoginMember Long memberId,
             @RequestBody @Valid MemberUpdateRequest request
     ) {
         MemberInfoResponse response = memberService.updateMyInfo(memberId, request);
         return ResponseEntity.ok(ApiResponse.ok("회원 정보를 수정했습니다.", response));
     }
 
+    @Operation(summary = "내 정보 조회", description = "토큰의 주인인 회원의 이메일, 닉네임, 가입 시각을 조회합니다.")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<MemberInfoResponse>> getMyInfo(
-            @LoginMember Long memberId
+            @Parameter(hidden = true) @LoginMember Long memberId
     ) {
         MemberInfoResponse response = memberService.getMyInfo(memberId);
         return ResponseEntity.ok(ApiResponse.ok("회원 정보를 조회했습니다.", response));
