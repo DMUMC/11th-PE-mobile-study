@@ -1,0 +1,130 @@
+{
+  "runner": "test_api LiveTest in headless Flutter",
+  "tests": [
+    {
+      "name": "initial load fetches only page 1; next appends and stops at last page",
+      "passed": true
+    },
+    {
+      "name": "page failure preserves cards; retry requests same page",
+      "passed": true
+    },
+    {
+      "name": "duplicate next requests are ignored",
+      "passed": true
+    },
+    {
+      "name": "slow previous genre cannot overwrite new genre",
+      "passed": true
+    },
+    {
+      "name": "slow old search ignored; blank query makes no request",
+      "passed": true
+    },
+    {
+      "name": "duplicate movie IDs are deduplicated",
+      "passed": true
+    },
+    {
+      "name": "dispose invalidates pending response",
+      "passed": true
+    },
+    {
+      "name": "favorite item failure does not hide other movies; item retry works",
+      "passed": true
+    },
+    {
+      "name": "logout clears favorites immediately and ignores late list response",
+      "passed": true
+    },
+    {
+      "name": "account switch invalidates old favorite cards",
+      "passed": true
+    },
+    {
+      "name": "remove in detail then reload favorites removes card",
+      "passed": true
+    },
+    {
+      "name": "favorite requests use bearer, v8 paths, no memberId",
+      "passed": true
+    },
+    {
+      "name": "record save sends mandatory boolean and comment; existing favorite uses ratings",
+      "passed": true
+    },
+    {
+      "name": "401 expiry is handled only once per epoch; 403/network retain session",
+      "passed": true
+    },
+    {
+      "name": "stale 401 cannot log out another account",
+      "passed": true
+    },
+    {
+      "name": "TMDB page requests use requested page and encode search; blank has no HTTP",
+      "passed": true
+    },
+    {
+      "name": "profile favorites entry",
+      "passed": true
+    },
+    {
+      "name": "favorite list",
+      "passed": true
+    },
+    {
+      "name": "favorite empty",
+      "passed": true
+    },
+    {
+      "name": "favorite list error",
+      "passed": true
+    },
+    {
+      "name": "one movie metadata failure",
+      "passed": true
+    },
+    {
+      "name": "first page and append second page",
+      "passed": true
+    },
+    {
+      "name": "next page failure retains existing cards",
+      "passed": true
+    },
+    {
+      "name": "search results empty and error",
+      "passed": true
+    },
+    {
+      "name": "detail and rating with favorite checkbox",
+      "passed": true
+    },
+    {
+      "name": "rating network failure keeps input",
+      "passed": true
+    },
+    {
+      "name": "infinite scroll mode",
+      "passed": true
+    },
+    {
+      "name": "favorite removed in detail disappears on return",
+      "passed": true
+    },
+    {
+      "name": "search submit only, debounce and empty request guard",
+      "passed": true
+    },
+    {
+      "name": "disposing search cancels debounce timer",
+      "passed": true
+    },
+    {
+      "name": "old auto-search response ignored during debounce gap",
+      "passed": true
+    }
+  ],
+  "passed": true
+}
