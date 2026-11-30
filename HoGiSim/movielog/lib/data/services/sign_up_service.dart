@@ -14,7 +14,7 @@ class SignUpService {
 
   Future<bool> _check(String field, String value) async {
     final encoded = Uri.encodeComponent(value.trim());
-    final response = await _dio.get('/v7/members/$field/$encoded');
+    final response = await _dio.get('/v8/members/$field/$encoded');
     if (response.data case final Map<String, dynamic> data
         when data['available'] is bool) {
       return CheckResult.fromJson(data).available;
@@ -25,7 +25,7 @@ class SignUpService {
   Future<CommonResponse<SignUpResult>> signUp(
     CreateMemberRequest request,
   ) async {
-    final response = await _dio.post('/v7/members', data: request.toJson());
+    final response = await _dio.post('/v8/members', data: request.toJson());
     return CommonResponse.requireSuccess(response, 201, SignUpResult.fromJson);
   }
 }

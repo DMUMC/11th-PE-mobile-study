@@ -6,6 +6,7 @@ import 'package:movielog/core/network/movie_log_client.dart';
 import 'package:movielog/core/storage/email_preferences.dart';
 import 'package:movielog/core/storage/token_storage.dart';
 import 'package:movielog/main.dart';
+import 'package:movielog/data/services/tmdb_movie_service.dart';
 
 import 'tmdb_fixture.dart';
 
@@ -77,6 +78,7 @@ Future<GoRouter> pumpApp(
   WidgetTester tester,
   String location, {
   FixtureAdapter? backend,
+  TmdbMovieService? tmdb,
   Dio? protectedClient,
   MemoryTokenStorage? storage,
   MemoryEmailPreferences? emailPreferences,
@@ -98,7 +100,7 @@ Future<GoRouter> pumpApp(
     MovieLogApp(
       initialLocation: location,
       genrePreferenceStore: MemoryGenreStore(),
-      service: fixture().service,
+      service: tmdb ?? fixture().service,
       tokenStorage:
           storage ?? MemoryTokenStorage(signedIn ? 'test-token' : null),
       emailPreferences: emailPreferences ?? MemoryEmailPreferences(),

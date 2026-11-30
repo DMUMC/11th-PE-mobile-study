@@ -9,7 +9,7 @@ class AuthApiService {
 
   Future<LoginResult> login(LoginRequest request) async {
     final response = await _publicDio.post(
-      '/v7/auth/login',
+      '/v8/auth/login',
       data: request.toJson(),
     );
     final result = CommonResponse.requireSuccess(

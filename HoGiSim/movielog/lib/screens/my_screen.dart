@@ -57,6 +57,12 @@ class MyScreen extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/my/ratings'),
             ),
+            ListTile(
+              leading: const Icon(Icons.bookmark_border),
+              title: const Text('내 즐겨찾기'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/my/favorites'),
+            ),
           ],
         ),
       },

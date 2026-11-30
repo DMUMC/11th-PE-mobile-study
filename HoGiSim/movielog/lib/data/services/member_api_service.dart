@@ -6,7 +6,7 @@ import '../models/member_info.dart';
 class MemberApiService {
   MemberApiService(this._authDio);
   final Dio _authDio;
-  static const _path = '/v7/members/me';
+  static const _path = '/v8/members/me';
 
   Future<MemberInfo> fetchMe() async => _parse(await _authDio.get(_path));
 

@@ -14,7 +14,7 @@ import 'support/workbook_fixture.dart';
 Finder _key(String value) => find.byKey(ValueKey(value));
 Finder _button(String key) =>
     find.descendant(of: _key(key), matching: find.byType(ElevatedButton));
-const _me = '/v7/members/me';
+const _me = '/v8/members/me';
 
 Future<void> _login(WidgetTester tester, {bool remember = false}) async {
   await tester.enterText(_key('loginEmail'), 'fan@example.com');
@@ -44,7 +44,7 @@ void main() {
     final storage = _FailingWriteStorage();
     final adapter = FixtureAdapter(
       respond: (options) async {
-        expect(options.path, '/v7/auth/login');
+        expect(options.path, '/v8/auth/login');
         return _loginResult();
       },
     );
@@ -74,24 +74,32 @@ void main() {
       ),
     );
     await dio.get(_me);
-    await dio.post('/v7/ratings');
-    await dio.patch('/v7/ratings/71');
-    await dio.delete('/v7/ratings/71');
-    await dio.get('/v7/members/42/ratings');
-    await dio.post('/v7/auth/login');
-    await dio.get('/v7/ratings/71');
+    await dio.post('/v8/ratings');
+    await dio.patch('/v8/ratings/71');
+    await dio.delete('/v8/ratings/71');
+    await dio.get('/v8/favorites');
+    await dio.get('/v8/favorites/550');
+    await dio.post('/v8/favorites');
+    await dio.delete('/v8/favorites/550');
+    await dio.post('/v8/movie-records');
+    await dio.get('/v7/favorites');
+    await dio.get('/v8/favorites/0');
+    await dio.patch('/v8/favorites/550');
+    await dio.get('/v8/members/42/ratings');
+    await dio.post('/v8/auth/login');
+    await dio.get('/v8/ratings/71');
     await dio.get(
-      'https://api.themoviedb.org/v7/members/me',
+      'https://api.themoviedb.org/v8/members/me',
       options: Options(headers: {'authorization': 'outside'}),
     );
-    await dio.get('http://workbook.devnoco.com/v7/members/me');
-    await dio.get('https://workbook.devnoco.com:444/v7/members/me');
-    await dio.get('https://example@workbook.devnoco.com/v7/members/me');
-    for (final options in adapter.requests.take(4)) {
+    await dio.get('http://workbook.devnoco.com/v8/members/me');
+    await dio.get('https://workbook.devnoco.com:444/v8/members/me');
+    await dio.get('https://example@workbook.devnoco.com/v8/members/me');
+    for (final options in adapter.requests.take(9)) {
       expect(options.headers['Authorization'], 'Bearer fixture');
       expect(options.followRedirects, isFalse);
     }
-    for (final options in adapter.requests.skip(4)) {
+    for (final options in adapter.requests.skip(9)) {
       expect(
         options.headers.keys.map((key) => key.toLowerCase()),
         isNot(contains('authorization')),
@@ -107,7 +115,7 @@ void main() {
     final prefs = MemoryEmailPreferences();
     final adapter = FixtureAdapter(
       respond: (options) async {
-        if (options.path == '/v7/auth/login') {
+        if (options.path == '/v8/auth/login') {
           expect(options.headers.containsKey('Authorization'), isFalse);
           expect(options.data, {
             'email': 'fan@example.com',
@@ -288,7 +296,7 @@ void main() {
     var protectedRequests = 0;
     final adapter = FixtureAdapter(
       respond: (options) async {
-        if (options.path == '/v7/auth/login') return _loginResult('next-token');
+        if (options.path == '/v8/auth/login') return _loginResult('next-token');
         if (options.method == 'POST') return previousWrite.future;
         return switch (++protectedRequests) {
           2 => first.future,
@@ -321,7 +329,7 @@ void main() {
         .get(_me)
         .then<Object>((data) => data, onError: (Object error) => error);
     final pendingWrite = protectedDio
-        .post('/v7/ratings')
+        .post('/v8/ratings')
         .then<Object>((data) => data, onError: (Object error) => error);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 30));

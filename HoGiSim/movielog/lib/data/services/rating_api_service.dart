@@ -15,7 +15,7 @@ class RatingApiService {
     CancelToken? cancelToken,
   }) async {
     final response = await _publicDio.get(
-      '/v7/members/$memberId/ratings',
+      '/v8/members/$memberId/ratings',
       cancelToken: cancelToken,
     );
     return (response.data as List<dynamic>)
@@ -24,7 +24,7 @@ class RatingApiService {
   }
 
   Future<RatingDto> createRating(CreateRatingRequest request) async {
-    final response = await _authDio.post('/v7/ratings', data: request.toJson());
+    final response = await _authDio.post('/v8/ratings', data: request.toJson());
     return _rating(response, 201);
   }
 
@@ -34,7 +34,7 @@ class RatingApiService {
     String? comment,
   }) async {
     final response = await _authDio.patch(
-      '/v7/ratings/$ratingId',
+      '/v8/ratings/$ratingId',
       data: {
         'score': validateServerScore(score.toDouble()),
         'comment': comment,
@@ -44,7 +44,7 @@ class RatingApiService {
   }
 
   Future<void> deleteRating(int ratingId) async {
-    final response = await _authDio.delete('/v7/ratings/$ratingId');
+    final response = await _authDio.delete('/v8/ratings/$ratingId');
     if (CommonResponse.requireSuccess(response, 200, (value) => value).result !=
         null) {
       throw const FormatException('삭제 응답을 확인하지 못했습니다.');

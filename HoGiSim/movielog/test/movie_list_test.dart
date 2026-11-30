@@ -61,7 +61,7 @@ void main() {
     }
   });
 
-  test('Discover는 중복을 제거해 최대 30개를 만들며 page 1부터 요청한다', () async {
+  test('Discover는 page 1만 시작하고 더 보기에서 중복 없이 이어 붙인다', () async {
     final f = fixture(
       adapter: FixtureAdapter(
         respond: (options) async {
@@ -85,8 +85,11 @@ void main() {
     );
     addTearDown(vm.dispose);
     await vm.loadInitial();
-    expect(vm.movies, hasLength(30));
-    expect(vm.movies.map((movie) => movie.id).toSet(), hasLength(30));
+    expect(vm.movies, hasLength(20));
+    expect(vm.hasMore, isTrue);
+    await vm.loadNextPage();
+    expect(vm.movies, hasLength(35));
+    expect(vm.movies.map((movie) => movie.id).toSet(), hasLength(35));
     expect(
       f.adapter.requests
           .where((r) => r.path == '/discover/movie')
@@ -95,7 +98,7 @@ void main() {
     );
   });
 
-  test('30개 미만 또는 빈 페이지면 요청을 종료한다', () async {
+  test('마지막 페이지 또는 빈 페이지면 요청을 종료한다', () async {
     for (final empty in [false, true]) {
       final f = fixture(
         adapter: FixtureAdapter(
@@ -167,7 +170,6 @@ void main() {
     expect(vm.isRefreshing, isTrue);
     expect(vm.movies, same(prior));
     final requestCount = f.adapter.requests.length;
-    await vm.selectGenres([28]);
     await vm.refresh();
     expect(vm.selectedGenreIds, [878]);
     expect(f.adapter.requests.length, requestCount);

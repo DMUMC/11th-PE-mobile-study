@@ -15,6 +15,8 @@ import 'core/network/tmdb_client.dart';
 import 'data/genre_preference_store.dart';
 import 'data/models/tmdb_movie_dto.dart';
 import 'data/services/auth_api_service.dart';
+import 'data/services/favorite_api_service.dart';
+import 'data/services/movie_record_api_service.dart';
 import 'data/services/member_api_service.dart';
 import 'data/services/sign_up_service.dart';
 import 'data/services/rating_api_service.dart';
@@ -23,6 +25,8 @@ import 'screens/edit_profile_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/movie_detail_screen.dart';
+import 'screens/movie_search_screen.dart';
+import 'screens/favorites_screen.dart';
 import 'screens/movies_screen.dart';
 import 'screens/my_screen.dart';
 import 'screens/my_ratings_screen.dart';
@@ -30,6 +34,9 @@ import 'screens/sign_up_screen.dart';
 import 'screens/start_screen.dart';
 import 'theme/app_theme.dart';
 import 'view_models/auth_view_model.dart';
+import 'view_models/favorite_detail_view_model.dart';
+import 'view_models/favorites_view_model.dart';
+import 'view_models/paged_movies_view_model.dart';
 import 'view_models/movie_home_view_model.dart';
 import 'view_models/movie_list_view_model.dart';
 import 'view_models/movie_detail_view_model.dart';
@@ -80,6 +87,7 @@ GoRouter createAppRouter({
                   next.path.startsWith('/movies/') ||
                   next.path == '/my' ||
                   next.path == '/my/ratings' ||
+                  next.path == '/my/favorites' ||
                   next.path == '/my/profile/edit')) {
             return next.toString();
           }
@@ -131,6 +139,16 @@ GoRouter createAppRouter({
                   )..loadInitial(),
                   child: const MoviesScreen(),
                 ),
+                routes: [
+                  GoRoute(
+                    path: 'search',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (_, _) => ChangeNotifierProvider(
+                      create: (_) => PagedMoviesViewModel(),
+                      child: const MovieSearchScreen(),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -149,6 +167,23 @@ GoRouter createAppRouter({
                         context.read<AuthViewModel>(),
                       ),
                       child: const MyRatingsScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'favorites',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, _) => ChangeNotifierProvider(
+                      key: ValueKey(
+                        context.select(
+                          (AuthViewModel auth) => auth.sessionVersion,
+                        ),
+                      ),
+                      create: (_) => FavoritesViewModel(
+                        context.read<FavoriteApiService>(),
+                        context.read<TmdbMovieService>(),
+                        context.read<AuthViewModel>(),
+                      )..refresh(),
+                      child: const FavoritesScreen(),
                     ),
                   ),
                   GoRoute(
@@ -174,13 +209,30 @@ GoRouter createAppRouter({
           final initial = extra is TmdbMovieDto && extra.id == movieId
               ? extra
               : null;
-          return ChangeNotifierProvider(
-            create: (_) => MovieDetailViewModel(
-              context.read<TmdbMovieService>(),
-              movieId,
-              context.read<RatingApiService>(),
-              movie: initial,
-            )..load(),
+          final version = context.select(
+            (AuthViewModel auth) => auth.sessionVersion,
+          );
+          return MultiProvider(
+            key: ValueKey((movieId, version)),
+            providers: [
+              ChangeNotifierProvider(
+                create: (_) => MovieDetailViewModel(
+                  context.read<TmdbMovieService>(),
+                  movieId,
+                  context.read<RatingApiService>(),
+                  context.read<MovieRecordApiService>(),
+                  movie: initial,
+                )..load(),
+              ),
+              ChangeNotifierProvider(
+                lazy: false,
+                create: (_) => FavoriteDetailViewModel(
+                  context.read<FavoriteApiService>(),
+                  context.read<AuthViewModel>(),
+                  movieId,
+                )..refresh(),
+              ),
+            ],
             child: const MovieDetailPage(),
           );
         },
@@ -267,6 +319,10 @@ class _MovieLogAppState extends State<MovieLogApp> {
       Provider<SignUpService>(create: (_) => SignUpService(_publicDio)),
       Provider<RatingApiService>(
         create: (_) => RatingApiService(_publicDio, _authDio),
+      ),
+      Provider<FavoriteApiService>(create: (_) => FavoriteApiService(_authDio)),
+      Provider<MovieRecordApiService>(
+        create: (_) => MovieRecordApiService(_authDio),
       ),
       Provider<TmdbMovieService>(
         create: (_) => widget.service ?? TmdbMovieService(createTmdbClient()),

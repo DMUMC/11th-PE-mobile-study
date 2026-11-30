@@ -1,0 +1,65 @@
+[
+  {
+    "service": "MovieLog",
+    "method": "GET",
+    "path": "/v8/favorites",
+    "status": 401,
+    "code": "AUTH401_2"
+  },
+  {
+    "service": "MovieLog",
+    "method": "GET",
+    "path": "/docs/v8-json",
+    "status": 200,
+    "paths": [
+      "/v8/favorites",
+      "/v8/favorites/{movieId}",
+      "/v8/movie-records"
+    ]
+  },
+  {
+    "service": "TMDB",
+    "method": "GET",
+    "path": "/movie/popular",
+    "status": 200,
+    "page": 1,
+    "resultCount": 20,
+    "totalPages": 1001
+  },
+  {
+    "service": "TMDB",
+    "method": "GET",
+    "path": "/discover/movie",
+    "status": 200,
+    "page": 1,
+    "resultCount": 20,
+    "totalPages": 1001
+  },
+  {
+    "service": "TMDB",
+    "method": "GET",
+    "path": "/discover/movie",
+    "status": 200,
+    "page": 2,
+    "resultCount": 20,
+    "totalPages": 1001
+  },
+  {
+    "service": "TMDB",
+    "method": "GET",
+    "path": "/search/movie",
+    "status": 200,
+    "page": 1,
+    "resultCount": 20,
+    "totalPages": 4
+  },
+  {
+    "service": "TMDB",
+    "method": "GET",
+    "path": "/search/movie",
+    "status": 200,
+    "page": 2,
+    "resultCount": 20,
+    "totalPages": 4
+  }
+]

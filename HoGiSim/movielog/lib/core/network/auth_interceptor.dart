@@ -20,12 +20,20 @@ class AuthInterceptor extends Interceptor {
         uri.userInfo.isNotEmpty) {
       return false;
     }
+    final movieFavorite = RegExp(r'^/v8/favorites/[1-9]\d*$')
+        .hasMatch(uri.path);
+    final rating = RegExp(r'^/v8/ratings/[1-9]\d*$').hasMatch(uri.path);
     return switch (options.method) {
-      'GET' => uri.path == '/v7/members/me',
-      'POST' => uri.path == '/v7/ratings',
-      'PATCH' || 'DELETE' =>
-        (options.method == 'PATCH' && uri.path == '/v7/members/me') ||
-            RegExp(r'^/v7/ratings/[1-9]\d*$').hasMatch(uri.path),
+      'GET' =>
+        uri.path == '/v8/members/me' ||
+            uri.path == '/v8/favorites' ||
+            movieFavorite,
+      'POST' =>
+        uri.path == '/v8/ratings' ||
+            uri.path == '/v8/favorites' ||
+            uri.path == '/v8/movie-records',
+      'PATCH' => uri.path == '/v8/members/me' || rating,
+      'DELETE' => rating || movieFavorite,
       _ => false,
     };
   }
