@@ -1,6 +1,6 @@
 # movie (영화 평점 서비스 백엔드)
 
-UMC 11th PE 5~7주차 NestJS 미션 (Simba). 영화 정보는 프론트가 TMDB에서 직접 받고, 이 서버는 회원과 평점만 담당합니다.
+UMC 11th PE 5~9주차 NestJS 미션 (Simba). 영화 정보는 프론트가 TMDB에서 직접 받고, 이 서버는 회원과 평점만 담당합니다.
 
 ## 실행 방법
 
@@ -15,6 +15,8 @@ cp .env.example .env                # DB_PASSWORD, JWT_SECRET(32자 이상) 입�
 npm install
 npm run start:dev                   # http://localhost:3000
 npm run lint
+npm test                            # 단위 테스트 (가짜 Repository)
+npm run test:e2e                    # 통합 테스트 (sql.js 메모리 DB, MySQL 불필요)
 ```
 
 ## 폴더 구조 (레이어 기준)
@@ -30,10 +32,14 @@ src
 ├── service      # Auth, Member, Rating, Favorite, MovieRecord Service
 ├── entity       # BaseTimeEntity, Member, Rating, Favorite
 ├── dto          # 요청/응답 DTO, 경로 파라미터 검증 DTO
+├── app.components.ts  # 엔티티·컨트롤러·프로바이더 목록 (AppModule과 통합 테스트가 공유)
 ├── app.module.ts
-└── main.ts      # ValidationPipe(whitelist, forbidNonWhitelisted), 전역 Interceptor/Filter, CORS, Swagger(/api-docs)
+└── main.ts      # ValidationPipe(whitelist, forbidNonWhitelisted), 전역 Interceptor/Filter, CORS, Swagger(/swagger-ui)
 scripts
 └── concurrent-signup.mjs  # 동시 요청으로 DB UNIQUE 위반 → 409 변환 재현
+test
+├── utils/test-app.ts      # sqljs 메모리 DB로 조립한 테스트 앱 + 회원가입·로그인 헬퍼
+└── *.e2e-spec.ts          # 즐겨찾기·평점·Swagger·영화 기록 트랜잭션 통합 테스트
 ```
 
 ## 공통 응답 형식
@@ -92,9 +98,9 @@ scripts
 
 `POST /movie-records`는 `MovieRecordService`(`src/service/movie-record.service.ts`)에서 `DataSource.transaction()` 콜백 안의 `manager.getRepository()`로 평점과 즐겨찾기를 함께 저장합니다. 즐겨찾기 저장이 실패하면(`FAVORITE409_1`) 먼저 INSERT한 평점도 롤백되어, 평점만 남는 반쪽 기록이 생기지 않습니다.
 
-### Swagger
+### Swagger (9주차)
 
-서버 실행 후 `http://localhost:3000/api-docs`. 로그인으로 받은 accessToken을 Authorize에 넣으면 🔒 API를 호출할 수 있습니다.
+서버 실행 후 `http://localhost:3000/swagger-ui` (문서 JSON: `/swagger-ui-json`). 로그인으로 받은 accessToken을 Authorize(`bearerAuth`)에 넣으면 🔒 API를 호출할 수 있습니다.
 
 ### 토큰 만료 테스트
 

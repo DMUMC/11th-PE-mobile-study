@@ -2,22 +2,10 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuthController } from './controller/auth.controller';
-import { FavoriteController } from './controller/favorite.controller';
-import { MemberController } from './controller/member.controller';
-import { MovieRecordController } from './controller/movie-record.controller';
-import { RatingController } from './controller/rating.controller';
-import { Favorite } from './entity/favorite.entity';
-import { Member } from './entity/member.entity';
-import { Rating } from './entity/rating.entity';
-import { AuthGuard } from './guard/auth.guard';
-import { AuthService } from './service/auth.service';
-import { FavoriteService } from './service/favorite.service';
-import { MemberService } from './service/member.service';
-import { MovieRecordService } from './service/movie-record.service';
-import { RatingService } from './service/rating.service';
+import { CONTROLLERS, ENTITIES, PROVIDERS } from './app.components';
 
 // 도메인 모듈 없이 AppModule 하나가 모든 Controller/Service/Entity를 등록한다 (레이어 구조).
+// 등록 목록은 app.components.ts에 있다(통합 테스트와 공유).
 @Module({
   imports: [
     // forRoot()가 .env를 process.env로 먼저 읽어 들인 뒤 아래 TypeORM 설정이 그 값을 사용한다.
@@ -37,7 +25,7 @@ import { RatingService } from './service/rating.service';
       // 테이블은 sql/schema.sql로 직접 만든다. TypeORM이 스키마를 바꾸지 않게 한다.
       synchronize: false,
     }),
-    TypeOrmModule.forFeature([Member, Rating, Favorite]),
+    TypeOrmModule.forFeature(ENTITIES),
     // global: true → 어느 클래스에서든 JwtService를 주입받을 수 있다.
     // registerAsync + ConfigService: .env를 읽은 뒤에 secret/expiresIn을 정한다.
     JwtModule.registerAsync({
@@ -53,26 +41,15 @@ import { RatingService } from './service/rating.service';
           signOptions: {
             // .env 값은 항상 문자열이다. "3600"을 그대로 넘기면 jsonwebtoken이
             // 단위 없는 문자열을 밀리초로 해석해 3.6초짜리 토큰이 된다. 숫자(초)로 바꿔 넘긴다.
-            expiresIn: Number(config.getOrThrow<string>('JWT_ACCESS_EXPIRATION')),
+            expiresIn: Number(
+              config.getOrThrow<string>('JWT_ACCESS_EXPIRATION'),
+            ),
           },
         };
       },
     }),
   ],
-  controllers: [
-    AuthController,
-    MemberController,
-    RatingController,
-    FavoriteController,
-    MovieRecordController,
-  ],
-  providers: [
-    AuthService,
-    MemberService,
-    RatingService,
-    FavoriteService,
-    MovieRecordService,
-    AuthGuard,
-  ],
+  controllers: CONTROLLERS,
+  providers: PROVIDERS,
 })
 export class AppModule {}
