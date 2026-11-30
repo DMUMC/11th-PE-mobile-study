@@ -11,7 +11,7 @@ import '../widgets/movielog_button.dart';
 import 'profile_screen.dart';
 
 /// 마이 탭. GET me로 받은 내 정보(이메일·닉네임·가입일)를 보여준다.
-/// 사진·통계·장르는 기존 디자인 예시이며 v7 응답에 없는 값이다.
+/// 사진·통계·장르는 기존 디자인 예시이며 v8 응답에 없는 값이다.
 class MyPageScreen extends StatelessWidget {
   const MyPageScreen({super.key});
 
@@ -77,6 +77,14 @@ class MyPageScreen extends StatelessWidget {
                 const FavoriteGenres(),
                 const SizedBox(height: 20),
                 const _MyRatingsEntry(),
+                const SizedBox(height: 12),
+                // 9주차: 내가 등록한 평점 아래에 내 즐겨찾기
+                const _EntryTile(
+                  icon: Icons.bookmark_rounded,
+                  title: '내 즐겨찾기',
+                  subtitle: '북마크한 영화를 모아 봐요',
+                  path: '/my/favorites',
+                ),
               ],
             ),
           ),
@@ -112,6 +120,39 @@ class _MyRatingsEntry extends StatelessWidget {
         trailing: const Icon(Icons.chevron_right),
         // root Navigator 위에 push → 뒤로가면 마이페이지로 돌아온다.
         onTap: () => context.push('/my/ratings'),
+      ),
+    );
+  }
+}
+
+class _EntryTile extends StatelessWidget {
+  const _EntryTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.path,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String path;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.cardBg,
+        border: Border.all(color: AppColors.cardBorder),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        leading: Icon(icon, color: AppColors.violet),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(subtitle, style: AppTextStyles.labelSmall),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push(path),
       ),
     );
   }

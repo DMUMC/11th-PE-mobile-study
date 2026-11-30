@@ -8,16 +8,16 @@ class MemberApiService {
 
   final Dio _authDio;
 
-  /// GET /v7/members/me
+  /// GET /v8/members/me
   Future<MemberInfo> fetchMe() async {
-    final response = await _authDio.get('/v7/members/me');
+    final response = await _authDio.get('/v8/members/me');
     return parseMemberInfo(response.data);
   }
 
-  /// PATCH /v7/members/me — 성공 result가 최신 내 정보다.
+  /// PATCH /v8/members/me — 성공 result가 최신 내 정보다.
   Future<MemberInfo> updateNickname(String nickname) async {
     final response = await _authDio.patch(
-      '/v7/members/me',
+      '/v8/members/me',
       data: {'nickname': nickname},
     );
     return parseMemberInfo(response.data);

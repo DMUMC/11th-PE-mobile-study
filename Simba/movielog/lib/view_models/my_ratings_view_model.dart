@@ -12,7 +12,7 @@ import 'session_ratings_store.dart';
 
 /// 내가 등록한 평점 화면 ViewModel (수정·삭제).
 ///
-/// v7 한계: 토큰 기반 "내 평점 목록 GET"이 없고 로그인 응답에 memberId도 없다.
+/// v8 한계: 토큰 기반 "내 평점 목록 GET"이 없고 로그인 응답에 memberId도 없다.
 /// 그래서 현재 로그인 세션에서 등록한 평점([SessionRatingsStore])만 보여주고,
 /// 수정·삭제 응답으로 목록을 갱신한다. 재시작 뒤 전체 복원은 하지 않는다.
 class MyRatingsViewModel extends ChangeNotifier {

@@ -1,4 +1,4 @@
-/// POST /v7/auth/login 요청 body
+/// POST /v8/auth/login 요청 body
 class LoginRequest {
   const LoginRequest({required this.email, required this.password});
 
@@ -13,7 +13,7 @@ class LoginRequest {
   };
 }
 
-/// 로그인 성공 result. v7 계약상 memberId는 없다. (JWT claim도 추정하지 않는다)
+/// 로그인 성공 result. v8 계약상 memberId는 없다. (JWT claim도 추정하지 않는다)
 class LoginResult {
   const LoginResult({required this.nickname, required this.accessToken});
 

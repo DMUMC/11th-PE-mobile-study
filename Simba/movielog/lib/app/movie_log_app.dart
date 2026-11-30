@@ -5,9 +5,12 @@ import 'package:provider/provider.dart';
 
 import '../core/network/movie_log_client.dart';
 import '../core/network/tmdb_client.dart';
+import '../core/session/auth_session_bridge.dart';
+import '../core/session/session_guard.dart';
 import '../core/storage/email_preferences.dart';
 import '../core/storage/token_storage.dart';
 import '../data/services/auth_api_service.dart';
+import '../data/services/favorite_api_service.dart';
 import '../data/services/member_api_service.dart';
 import '../data/services/rating_api_service.dart';
 import '../data/services/sign_up_service.dart';
@@ -52,6 +55,10 @@ class _MovieLogAppState extends State<MovieLogApp> {
         Provider<RatingApiService>(
           create: (_) => RatingApiService(_publicClient, _authClient),
         ),
+        // 9주차: 즐겨찾기·영화 기록 (보호 Client)
+        Provider<FavoriteApiService>(
+          create: (_) => FavoriteApiService(_authClient),
+        ),
         // 현재 로그인 세션에서 등록한 평점 (세션이 바뀌면 비운다)
         ChangeNotifierProvider<SessionRatingsStore>(
           create: (_) => SessionRatingsStore(),
@@ -66,6 +73,25 @@ class _MovieLogAppState extends State<MovieLogApp> {
               onSessionReset: ratings.clear,
             );
           },
+        ),
+        // AuthViewModel의 세션 버전·계정(email) 변화를 SessionGuard에 전달한다.
+        // 처음부터 상태를 따라가도록 lazy: false로 바로 만든다.
+        Provider<AuthSessionBridge>(
+          lazy: false,
+          create: (context) {
+            final auth = context.read<AuthViewModel>();
+            return AuthSessionBridge(
+              authSignals: auth,
+              sessionVersion: () => auth.sessionVersion,
+              verifiedEmail: () => auth.status == AuthStatus.signedIn
+                  ? auth.member?.email
+                  : null,
+            );
+          },
+          dispose: (_, bridge) => bridge.dispose(),
+        ),
+        Provider<SessionGuard>(
+          create: (context) => context.read<AuthSessionBridge>().guard,
         ),
       ],
       child: const _MovieLogRouterApp(),

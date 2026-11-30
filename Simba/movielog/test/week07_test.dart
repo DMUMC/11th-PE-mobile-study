@@ -204,7 +204,7 @@ void main() {
                   builder: (_) => RatingDialog(
                     initialScore: initialScore,
                     initialComment: initialComment,
-                    onSubmit: onSubmit,
+                    onSubmit: (score, comment, _) => onSubmit(score, comment),
                   ),
                 ),
                 child: const Text('open'),

@@ -3,7 +3,9 @@ import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:provider/provider.dart';
 
 import '../utils/movie_format.dart';
+import '../view_models/favorite_detail_view_model.dart';
 import '../view_models/movie_detail_view_model.dart';
+import '../widgets/favorite_button.dart';
 import '../widgets/rating_dialog.dart';
 import '../widgets/tmdb_poster_image.dart';
 
@@ -17,45 +19,71 @@ class MovieDetailScreen extends StatefulWidget {
 }
 
 class _MovieDetailScreenState extends State<MovieDetailScreen> {
-  bool _isFavorite = false;
-
-  void _toggleFavorite() {
-    setState(() {
-      _isFavorite = !_isFavorite;
+  @override
+  void initState() {
+    super.initState();
+    // build()가 아니라 처음 한 번만 서버의 즐겨찾기 여부를 조회한다.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<FavoriteDetailViewModel>().load();
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(_isFavorite ? '즐겨찾기에 추가되었습니다.' : '즐겨찾기에서 제거되었습니다.'),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
-    );
   }
 
   Future<void> _openRatingDialog() async {
     final viewModel = context.read<MovieDetailViewModel>();
+    final favorite = context.read<FavoriteDetailViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
+    // (Challenge) 아직 즐겨찾기하지 않은 영화일 때만 "즐겨찾기에도 추가"를 보여준다.
+    final canAddFavorite = favorite.hasLoadedStatus && !favorite.isFavorite;
+    String? closeMessage;
+
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false, // 저장 중 바깥 탭으로 닫히는 것도 막는다.
       builder: (_) => RatingDialog(
-        onSubmit: (score, comment) async {
-          await viewModel.createRating(score: score, comment: comment);
-          if (viewModel.submitStatus != SubmitStatus.success) {
-            // Dialog가 닫히지 않고 서버 message(400/404/409)를 보여준다.
-            throw SubmitFailure(viewModel.submitMessage ?? '저장에 실패했습니다.');
+        showAddToFavorite: canAddFavorite,
+        onSubmit: (score, comment, addToFavorites) async {
+          if (canAddFavorite) {
+            // 즐겨찾기하지 않은 영화: POST /v8/movie-records (한 트랜잭션)
+            await viewModel.saveMovieRecord(
+              score: score,
+              comment: comment,
+              addToFavorites: addToFavorites,
+            );
+          } else {
+            // 이미 즐겨찾기한 영화: POST /v8/ratings로 평점만
+            await viewModel.createRating(score: score, comment: comment);
           }
+          if (viewModel.submitStatus == SubmitStatus.success) return;
+          final message = viewModel.submitMessage ?? '저장에 실패했습니다.';
+          if (viewModel.closeDialogOnError) {
+            // 409·회원 없음: Dialog를 닫고 Snackbar로 안내
+            closeMessage = message;
+            throw const RatingDialogClose();
+          }
+          // 400·네트워크: Dialog를 열어 둔 채 입력을 유지하고 이유를 보여준다.
+          throw SubmitFailure(message);
         },
       ),
     );
 
-    // 저장과 Snackbar는 다른 비동기 경계라 await 뒤에 mounted를 다시 확인한다.
-    if (!mounted || saved != true) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('평점을 등록했습니다. 마이페이지의 "내가 등록한 평점"에서 확인할 수 있습니다.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (!mounted) return;
+    if (saved == true) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('평점을 저장했습니다.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else if (closeMessage != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(closeMessage!),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+    // 북마크를 서버 값으로 다시 맞춘다. (영화 기록으로 즐겨찾기가 추가됐을 수 있다)
+    if (saved == true || closeMessage != null) favorite.refreshFromServer();
   }
 
   @override
@@ -88,18 +116,35 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    movie.title,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  // 제목·정보 오른쪽에 즐겨찾기(북마크) 버튼
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              movie.title,
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            // release_date가 없으면 출시 연도를 표시하지 않는다.
+                            if (year != null) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                year,
+                                style: const TextStyle(color: Colors.grey),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const FavoriteButton(),
+                    ],
                   ),
-                  // release_date가 없으면 출시 연도를 표시하지 않는다.
-                  if (year != null) ...[
-                    const SizedBox(height: 6),
-                    Text(year, style: const TextStyle(color: Colors.grey)),
-                  ],
                   const SizedBox(height: 12),
                   // 읽기 전용 평점 (TMDB 10점 만점 → 5점 만점)
                   Row(
@@ -152,19 +197,6 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _toggleFavorite,
-                      icon: Icon(
-                        _isFavorite ? Icons.bookmark : Icons.bookmark_border,
-                      ),
-                      label: const Text('즐겨찾기'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: _openRatingDialog,
