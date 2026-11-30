@@ -20,6 +20,7 @@ import { success } from '../dto/api-response.js';
 import { CreateFavoriteDto } from '../dto/favorite.dto.js';
 import {
   ApiFailure,
+  ApiSessionErrors,
   ApiSuccess,
   favoriteInput,
   favoriteResult,
@@ -36,20 +37,14 @@ const movieIdPipe = new SafeIdPipe(
 
 @ApiTags('즐겨찾기')
 @ApiBearerAuth()
-@ApiFailure(
-  401,
-  '로그인 토큰이 없거나 유효하지 않습니다.',
-  'AUTH401_2',
-  'AUTH401_3',
-  'AUTH401_4',
-)
+@ApiSessionErrors()
 @Controller('favorites')
 @UseGuards(AuthGuard)
 export class FavoriteController {
   constructor(private readonly favorites: FavoriteService) {}
 
   @Post()
-  @ApiOperation({ summary: '즐겨찾기 등록' })
+  @ApiOperation({ summary: '로그인한 회원의 즐겨찾기 등록' })
   @ApiBody({ schema: favoriteInput })
   @ApiSuccess(201, '즐겨찾기를 등록했습니다.', favoriteResult)
   @ApiFailure(400, '영화 ID를 확인해 주세요.', 'COMMON400')
@@ -67,7 +62,7 @@ export class FavoriteController {
   }
 
   @Get()
-  @ApiOperation({ summary: '내 즐겨찾기 조회' })
+  @ApiOperation({ summary: '내 즐겨찾기를 최신 등록순으로 조회' })
   @ApiSuccess(200, '내 즐겨찾기 목록을 조회했습니다.', {
     type: 'array',
     items: favoriteResult,
@@ -81,7 +76,7 @@ export class FavoriteController {
   }
 
   @Get(':movieId')
-  @ApiOperation({ summary: '특정 영화의 즐겨찾기 여부 조회' })
+  @ApiOperation({ summary: '로그인한 회원의 영화별 즐겨찾기 여부 조회' })
   @ApiParam({ name: 'movieId', schema: movieIdSchema })
   @ApiSuccess(200, '즐겨찾기 여부를 조회했습니다.', favoriteStatus)
   @ApiFailure(400, '영화 ID를 확인해 주세요.', 'COMMON400')
@@ -97,7 +92,7 @@ export class FavoriteController {
   }
 
   @Delete(':movieId')
-  @ApiOperation({ summary: '즐겨찾기 해제' })
+  @ApiOperation({ summary: '로그인한 회원의 즐겨찾기 해제' })
   @ApiParam({ name: 'movieId', schema: movieIdSchema })
   @ApiSuccess(200, '즐겨찾기를 해제했습니다.', nullResult)
   @ApiFailure(400, '영화 ID를 확인해 주세요.', 'COMMON400')

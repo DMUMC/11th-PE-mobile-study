@@ -1,0 +1,4 @@
+즐겨찾기 중복 검사 제거 → 단위 테스트 실패
+AssertionError [ERR_ASSERTION]: Missing expected rejection.
+트랜잭션 제거 → 통합 테스트 실패
+AssertionError [ERR_ASSERTION]: 평점 개수는 트랜잭션 실패 전과 같아야 한다
