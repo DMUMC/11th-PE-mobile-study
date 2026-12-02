@@ -1,0 +1,94 @@
+{
+  "tests": [
+    {
+      "name": "첫 페이지만 요청하고 다음 페이지 추가 후 마지막에서 멈춘다",
+      "passed": true
+    },
+    {
+      "name": "다음 페이지 실패 시 기존 카드 유지·같은 페이지 재시도",
+      "passed": true
+    },
+    {
+      "name": "동시 더 보기 중복 요청 차단",
+      "passed": true
+    },
+    {
+      "name": "이전 장르의 느린 응답 무시",
+      "passed": true
+    },
+    {
+      "name": "이전 검색어 응답 무시",
+      "passed": true
+    },
+    {
+      "name": "빈 검색어는 요청하지 않는다",
+      "passed": true
+    },
+    {
+      "name": "페이지 간 중복 영화 ID 제거",
+      "passed": true
+    },
+    {
+      "name": "dispose 후 도착한 응답 무시",
+      "passed": true
+    },
+    {
+      "name": "즐겨찾기 한 영화 조회 실패가 다른 카드에 영향 없음·개별 재시도",
+      "passed": true
+    },
+    {
+      "name": "로그아웃 즉시 즐겨찾기 삭제·이전 응답 무시",
+      "passed": true
+    },
+    {
+      "name": "새 계정에 이전 즐겨찾기가 보이지 않는다",
+      "passed": true
+    },
+    {
+      "name": "즐겨찾기 해제 뒤 재조회하면 카드 제거",
+      "passed": true
+    },
+    {
+      "name": "공개 로그인에는 Authorization 없이 토큰은 보안 저장소에 기록",
+      "passed": true
+    },
+    {
+      "name": "토큰 복원은 GET me 성공 전 홈 진입을 막는다",
+      "passed": true
+    },
+    {
+      "name": "세션 확인 네트워크 오류는 토큰 유지·재시도 상태",
+      "passed": true
+    },
+    {
+      "name": "세션 만료는 generation당 한 번만 정리",
+      "passed": true
+    },
+    {
+      "name": "이전 계정 401은 새 계정 로그아웃하지 않는다",
+      "passed": true
+    },
+    {
+      "name": "403·409·네트워크 실패는 세션 유지",
+      "passed": true
+    },
+    {
+      "name": "즐겨찾기 요청은 Bearer만 사용·memberId 없음",
+      "passed": true
+    },
+    {
+      "name": "통합 저장 boolean과 comment 전달·서버 Rating으로 갱신",
+      "passed": true
+    },
+    {
+      "name": "8주차 평점 등록은 ratings 경로·수정은 PATCH·삭제는 DELETE",
+      "passed": true
+    },
+    {
+      "name": "닉네임 2~12자 검증·중복 오류 유지",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "renderer": "Flutter headless / fixture API"
+}
