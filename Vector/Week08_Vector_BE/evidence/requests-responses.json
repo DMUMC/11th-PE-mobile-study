@@ -1,0 +1,182 @@
+[
+  {
+    "name": "01_favorite_create",
+    "mode": "Actual Nest HTTP pipeline / fixture repositories (not MySQL)",
+    "request": {
+      "method": "POST",
+      "path": "/favorites",
+      "body": {
+        "movieId": 550
+      },
+      "authorization": "Bearer [REDACTED]"
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": 1,
+        "memberId": 1,
+        "movieId": 550
+      }
+    }
+  },
+  {
+    "name": "02_favorite_duplicate",
+    "mode": "Actual Nest HTTP pipeline / fixture repositories (not MySQL)",
+    "request": {
+      "method": "POST",
+      "path": "/favorites",
+      "body": {
+        "movieId": 550
+      },
+      "authorization": "Bearer [REDACTED]"
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "statusCode": 409,
+        "code": "FAVORIT409_1",
+        "message": "이미 즐겨찾기에 등록한 영화입니다."
+      }
+    }
+  },
+  {
+    "name": "03_favorite_list",
+    "mode": "Actual Nest HTTP pipeline / fixture repositories (not MySQL)",
+    "request": {
+      "method": "GET",
+      "path": "/favorites",
+      "authorization": "Bearer [REDACTED]"
+    },
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "id": 1,
+          "memberId": 1,
+          "movieId": 550
+        }
+      ]
+    }
+  },
+  {
+    "name": "04_favorite_exists",
+    "mode": "Actual Nest HTTP pipeline / fixture repositories (not MySQL)",
+    "request": {
+      "method": "GET",
+      "path": "/favorites/550",
+      "authorization": "Bearer [REDACTED]"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "movieId": 550,
+        "favorite": true
+      }
+    }
+  },
+  {
+    "name": "05_favorite_delete",
+    "mode": "Actual Nest HTTP pipeline / fixture repositories (not MySQL)",
+    "request": {
+      "method": "DELETE",
+      "path": "/favorites/550",
+      "authorization": "Bearer [REDACTED]"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "movieId": 550,
+        "favorite": false
+      }
+    }
+  },
+  {
+    "name": "06_favorite_removed",
+    "mode": "Actual Nest HTTP pipeline / fixture repositories (not MySQL)",
+    "request": {
+      "method": "GET",
+      "path": "/favorites/550",
+      "authorization": "Bearer [REDACTED]"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "movieId": 550,
+        "favorite": false
+      }
+    }
+  },
+  {
+    "name": "07_movie_record_success",
+    "mode": "Actual Nest HTTP pipeline / fixture repositories (not MySQL)",
+    "request": {
+      "method": "POST",
+      "path": "/movie-records",
+      "body": {
+        "movieId": 157336,
+        "score": 5,
+        "addToFavorites": true
+      },
+      "authorization": "Bearer [REDACTED]"
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "rating": {
+          "id": 1,
+          "memberId": 1,
+          "movieId": 157336,
+          "score": 5,
+          "comment": null
+        },
+        "favorite": {
+          "id": 1,
+          "memberId": 1,
+          "movieId": 157336
+        }
+      }
+    }
+  },
+  {
+    "name": "rollback_setup",
+    "mode": "Actual Nest HTTP pipeline / fixture repositories (not MySQL)",
+    "request": {
+      "method": "POST",
+      "path": "/favorites",
+      "body": {
+        "movieId": 27205
+      },
+      "authorization": "Bearer [REDACTED]"
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": 2,
+        "memberId": 1,
+        "movieId": 27205
+      }
+    }
+  },
+  {
+    "name": "08_transaction_rollback",
+    "mode": "Actual Nest HTTP pipeline / fixture repositories (not MySQL)",
+    "request": {
+      "method": "POST",
+      "path": "/movie-records",
+      "body": {
+        "movieId": 27205,
+        "score": 4,
+        "addToFavorites": true
+      },
+      "authorization": "Bearer [REDACTED]"
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "statusCode": 409,
+        "code": "FAVORIT409_1",
+        "message": "이미 즐겨찾기에 등록한 영화입니다."
+      }
+    }
+  }
+]
