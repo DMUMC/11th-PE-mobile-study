@@ -1,0 +1,8 @@
+{
+  "unitTests": 2,
+  "integrationTests": 12,
+  "passed": true,
+  "mutationFailedAsExpected": true,
+  "sourceRestored": true,
+  "repository": "fixture; no live MySQL claim"
+}
