@@ -1,0 +1,1 @@
+{"name":"workbook-swagger-tools","private":true,"version":"1.0.0","dependencies":{"swagger-ui-dist":"^5.0.0","playwright-core":"^1.56.0"}}
