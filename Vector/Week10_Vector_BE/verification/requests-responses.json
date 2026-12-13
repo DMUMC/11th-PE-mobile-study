@@ -1,0 +1,271 @@
+[
+  {
+    "name": "01_health",
+    "environment": "Local NestJS + isolated MySQL; not EC2/RDS",
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3010/health",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "database": "up"
+      }
+    }
+  },
+  {
+    "name": "02_signup",
+    "environment": "Local NestJS + isolated MySQL; not EC2/RDS",
+    "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3010/v7/members",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "email": "[REDACTED]",
+        "nickname": "W1a05ff530a",
+        "password": "[REDACTED]"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": 1,
+        "email": "[REDACTED]",
+        "nickname": "W1a05ff530a"
+      }
+    }
+  },
+  {
+    "name": "03_protected_without_token",
+    "environment": "Local NestJS + isolated MySQL; not EC2/RDS",
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3010/v7/members/me",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": null
+    },
+    "response": {
+      "status": 401,
+      "body": {
+        "statusCode": 401,
+        "code": "AUTH401_1",
+        "message": "인증이 필요합니다."
+      }
+    }
+  },
+  {
+    "name": "04_login",
+    "environment": "Local NestJS + isolated MySQL; not EC2/RDS",
+    "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3010/v7/auth/login",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "email": "[REDACTED]",
+        "password": "[REDACTED]"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "accessToken": "[REDACTED]"
+      }
+    }
+  },
+  {
+    "name": "05_protected_with_token",
+    "environment": "Local NestJS + isolated MySQL; not EC2/RDS",
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3010/v7/members/me",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "[REDACTED]"
+      },
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 1,
+        "email": "[REDACTED]",
+        "nickname": "W1a05ff530a",
+        "createdAt": "2026-12-13T16:05:44.000Z"
+      }
+    }
+  },
+  {
+    "name": "06_rating_create",
+    "environment": "Local NestJS + isolated MySQL; not EC2/RDS",
+    "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3010/v8/ratings",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "[REDACTED]"
+      },
+      "body": {
+        "movieId": 550,
+        "score": 5,
+        "comment": "Week10 real MySQL verification"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "memberId": 1,
+        "movieId": 550,
+        "score": 5,
+        "comment": "Week10 real MySQL verification",
+        "id": 1
+      }
+    }
+  },
+  {
+    "name": "07_rating_duplicate",
+    "environment": "Local NestJS + isolated MySQL; not EC2/RDS",
+    "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3010/v8/ratings",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "[REDACTED]"
+      },
+      "body": {
+        "movieId": 550,
+        "score": 4
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "statusCode": 409,
+        "code": "RATING409_1",
+        "message": "이미 평점을 등록한 영화입니다."
+      }
+    }
+  },
+  {
+    "name": "08_favorite_create",
+    "environment": "Local NestJS + isolated MySQL; not EC2/RDS",
+    "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3010/v8/favorites",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "[REDACTED]"
+      },
+      "body": {
+        "movieId": 550
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "memberId": 1,
+        "movieId": 550,
+        "id": 1,
+        "createdAt": "2026-12-13T16:05:45.000Z"
+      }
+    }
+  },
+  {
+    "name": "09_favorite_duplicate",
+    "environment": "Local NestJS + isolated MySQL; not EC2/RDS",
+    "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3010/v8/favorites",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "[REDACTED]"
+      },
+      "body": {
+        "movieId": 550
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "statusCode": 409,
+        "code": "FAVORITE409_1",
+        "message": "이미 즐겨찾기에 등록한 영화입니다."
+      }
+    }
+  },
+  {
+    "name": "10_favorites_list",
+    "environment": "Local NestJS + isolated MySQL; not EC2/RDS",
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3010/v8/favorites",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "[REDACTED]"
+      },
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "id": 1,
+          "memberId": 1,
+          "movieId": 550,
+          "createdAt": "2026-12-13T16:05:45.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "name": "11_invalid_input",
+    "environment": "Local NestJS + isolated MySQL; not EC2/RDS",
+    "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3010/v8/ratings",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "[REDACTED]"
+      },
+      "body": {
+        "movieId": -1,
+        "score": 9
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "statusCode": 400,
+        "code": "COMMON400",
+        "message": "movieId must not be less than 1, score must not be greater than 5"
+      }
+    }
+  },
+  {
+    "name": "12_browser_CORS",
+    "environment": "Real Chromium fetch from frontend Origin",
+    "origin": "http://127.0.0.1:8080",
+    "response": {
+      "status": 200,
+      "readable": true
+    }
+  },
+  {
+    "name": "13_mysql_persistence",
+    "response": {
+      "ratings": 1,
+      "favorites": 1
+    },
+    "schemaSynchronization": false
+  }
+]
