@@ -1,0 +1,7 @@
+로컬 API: http://127.0.0.1:3010
+Swagger UI: http://127.0.0.1:3010/docs
+OpenAPI: http://127.0.0.1:3010/docs/openapi.json
+DB 연결 health: http://127.0.0.1:3010/health
+
+공개 배포 API: 아직 없음 — AWS 계정 미연결, EC2/RDS 미생성.
+127.0.0.1은 이 Mac에서만 접근 가능합니다. 다른 컴퓨터/휴대폰에서는 사용할 수 없습니다.

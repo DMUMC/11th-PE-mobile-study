@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "baseUrl": "http://127.0.0.1:3010",
+  "regressionTests": 14,
+  "httpChecks": 11,
+  "browserCors": {
+    "status": 200,
+    "readable": true
+  },
+  "database": {
+    "ratings": 1,
+    "favorites": 1
+  },
+  "cloudDeployed": false,
+  "productionConfigTests": 3
+}

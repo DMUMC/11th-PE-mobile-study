@@ -1,0 +1,22 @@
+[Unit]
+Description=MovieLog API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=movielog
+WorkingDirectory=/opt/movielog
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/movielog/app.env
+ExecStart=/usr/bin/node /opt/movielog/dist/main.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/movielog/.runtime
+
+[Install]
+WantedBy=multi-user.target
